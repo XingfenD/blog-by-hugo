@@ -1,7 +1,0 @@
-.qwen-flow {
-  overflow-wrap: anywhere;
-
-  figure, .table-wrapper { overflow-x: auto; }
-  figure svg { display: block; width: 100%; height: auto; background: var(--surface); }
-  figure > svg { min-width: 740px; }
-}
