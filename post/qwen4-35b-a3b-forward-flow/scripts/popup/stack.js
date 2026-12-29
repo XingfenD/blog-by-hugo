@@ -10,6 +10,16 @@
       return entry.type === 'node' ? Q.nodes[entry.id] : Q.concepts[entry.id];
     }
 
+    function saveScroll(entry) {
+      const body = stackStage.querySelector('.popup-body');
+      if (!entry || !body) return;
+      entry.scrollByPage ??= {};
+      entry.scrollByPage[entry.page] = {
+        top: body.scrollTop,
+        left: body.querySelector('.flow-figure')?.scrollLeft,
+      };
+    }
+
     function renderStack() {
       const rootNodeId = stack.length && stack[0].type === 'node' ? stack[0].id : null;
       popNodes.forEach(n => n.classList.toggle('selected', n.dataset.node === rootNodeId));
@@ -34,7 +44,8 @@
       const expandFlow = topEntry.id === 'qsa_expand_blocks';
       const delta = topEntry.id === 'gdn_delta';
       const frame = delta || ['gdn_forget_gate','gdn_write_gate'].includes(topEntry.id);
-      const page = topEntry.page || (gdn || expandFlow || (demo && diagram) ? 'flow' : 'principle');
+      topEntry.page ??= gdn || expandFlow || (demo && diagram) ? 'flow' : 'principle';
+      const page = topEntry.page;
       if (topEntry.id === 'prope') Q.prepareRotation(topEntry, stack.at(-2));
       const flow = typeof diagram === 'function'
         ? (page === 'flow' ? diagram(gdn ? Q.gdnFlowState() : Q.qsaFlowState()) : '')
@@ -164,6 +175,15 @@
       } else if (topEntry.type === 'concept' && topEntry.id === 'ngram_hash') {
         Q.initNgramHashWidget();
       }
+
+      // Restore after widgets and the diagram's initial horizontal focus are set.
+      const saved = topEntry.scrollByPage?.[page];
+      if (saved) {
+        const body = stackStage.querySelector('.popup-body');
+        const figure = body.querySelector('.flow-figure');
+        if (figure && saved.left != null) figure.scrollLeft = saved.left;
+        body.scrollTop = saved.top;
+      }
     }
 
     function openComponent(nodeId) {
@@ -177,6 +197,7 @@
       if (!Q.concepts[conceptId]) return;
       const top = stack[stack.length - 1];
       if (top && top.type === 'concept' && top.id === conceptId) return;
+      saveScroll(top);
       if (conceptId === 'gdn_delta') Q.selectGdnStep(source);
       stack.push({ type: 'concept', id: conceptId, block, source });
       renderStack();
@@ -204,7 +225,9 @@
       const page = e.target.closest('.delta-pages [data-page]');
       if (page) {
         if (page.getAttribute('aria-pressed') === 'false') {
-          stack[stack.length - 1].page = page.dataset.page;
+          const top = stack.at(-1);
+          saveScroll(top);
+          top.page = page.dataset.page;
           renderStack();
           stackStage.querySelector('.delta-pages [aria-pressed="true"]').focus({preventScroll: true});
         }

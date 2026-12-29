@@ -9,7 +9,7 @@
       desc: '',
       kv: [],
       points: [],
-      concepts: ['hc_inj_scale', 'hc_rmsnorm', 'silu', 'hc_mix', 'mlp_hc'],
+      concepts: ['sigmoid', 'hc_rmsnorm', 'silu', 'hc_mix', 'mlp_hc'],
     },
     mlp_hc: {
       short: 'mlp_hc',
@@ -19,7 +19,7 @@
       desc: '',
       kv: [],
       points: [],
-      concepts: ['hc_inj_scale', 'hc_rmsnorm', 'silu', 'hc_mix', 'attn_hc', 'moe_block'],
+      concepts: ['sigmoid', 'hc_rmsnorm', 'silu', 'hc_mix', 'attn_hc', 'moe_block'],
     },
     moe_block: {
       short: 'MoE',
@@ -29,17 +29,7 @@
       desc: '',
       kv: [],
       points: [],
-      concepts: ['softmax', 'silu', 'mlp_hc', 'delayed_combine_tuple'],
-    },
-    hc_inj_scale: {
-      short: '2σ(·/4) 写回缩放',
-      zone: '知识点 · GatedResidual',
-      color: 'z-violet',
-      title: '2σ(·/4)：把任意实数压成 (0, 2) 的写回系数',
-      desc: `对 <code>prev_injection</code> 的每个元素独立计算：<span class="m-eq"><i>s<sub>i</sub></i> = 2σ(<span class="m-frac"><span class="m-num">inj<sub><i>i</i></sub></span><span class="m-den">4</span></span>) = <span class="m-frac"><span class="m-num">2</span><span class="m-den">1 + <i>e</i><sup>−inj<sub><i>i</i></sub>/4</sup></span></span></span>（<code>0</code> 参数固定公式，对应 <code>ops/hc.py:696</code>）。`,
-      kv: [],
-      points: [],
-      concepts: ['attn_hc'],
+      concepts: ['softmax', 'silu', 'sigmoid', 'mlp_hc', 'delayed_combine_tuple'],
     },
     hc_rmsnorm: {
       short: 'RMSNorm',

@@ -84,12 +84,12 @@
       concepts: ['moe_block', 'qsa_core_attn'],
     },
     sigmoid: {
-      short: 'Sigmoid',
+      short: 'Sigmoid（σ）',
       zone: '激活函数',
       color: 'z-violet',
-      title: 'Sigmoid：把实数压到 (0, 1)',
-      desc: `逐元素计算 <code>σ(x) = 1 / (1 + e⁻ˣ)</code>。QSA 输出门中，<code>block_input</code> 经 <code>W_z</code> 得到 <code>[T, 4096]</code> logits，过 Sigmoid 后按 16 个头拆成门控 <code>G [T, 16, 256]</code>，再与注意力输出 <code>O</code> 逐元素相乘。`,
-      concepts: ['qsa_out', 'gdn_output_gate'],
+      title: 'Sigmoid（σ）：把实数压到 (0, 1)',
+      desc: `逐元素计算 <code>σ(x) = 1 / (1 + e⁻ˣ)</code>，把任意实数平滑映射到 <code>(0, 1)</code>。模型中多处用作门控：GDN / QSA 输出门、GDN 写入门 β、MoE 共享专家标量门与 GatedResidual 读出门都用 <code>σ(·)</code>；GatedResidual 写回系数用 <code>2σ(inj / 4)</code> 缩放到 <code>(0, 2)</code>。`,
+      concepts: ['attn_hc', 'gdn_output_gate', 'qsa_out'],
     },
     relu: {
       short: 'ReLU',

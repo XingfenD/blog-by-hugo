@@ -161,7 +161,7 @@
     streamRun('attn-comb', 'mlp-comb', 514, 686, 198);
     edge('attn-mix', 'mlp-comb', 'M570 128V166H706V198', 'violet');
     edge('qsa', 'mlp-comb', 'M664 108H750V198', 'teal');
-    nodes.push(`<g data-qa-node="${p}-inj-attn" data-concept="hc_inj_scale" role="button" tabindex="0"><text class="svg-sub" x="638" y="160" text-anchor="middle" style="fill:var(--violet);">inj_attn</text></g>`);
+    nodes.push(`<g data-qa-node="${p}-inj-attn" data-concept="sigmoid" role="button" tabindex="0"><text class="svg-sub" x="638" y="160" text-anchor="middle" style="fill:var(--violet);">inj_attn</text></g>`);
 
     op('mlp-mix', 782, 88, 56, 40, 'H_mix', 'teal', 'mlp_hc');
     tapUp('mlp-comb', 'mlp-mix', 798, 198, 142);
@@ -174,7 +174,7 @@
     streamRun('mlp-comb', 'fin-comb', 770, 946, 198);
     edge('mlp-mix', 'fin-comb', 'M824 128V166H966V198', 'violet');
     edge('moe', 'fin-comb', 'M914 108H1010V198', 'teal');
-    nodes.push(`<g data-qa-node="${p}-inj-mlp" data-concept="hc_inj_scale" role="button" tabindex="0"><text class="svg-sub" x="894" y="160" text-anchor="middle" style="fill:var(--violet);">inj_mlp</text></g>`);
+    nodes.push(`<g data-qa-node="${p}-inj-mlp" data-concept="sigmoid" role="button" tabindex="0"><text class="svg-sub" x="894" y="160" text-anchor="middle" style="fill:var(--violet);">inj_mlp</text></g>`);
 
     streamGrid('multi-h', 1048, 198, 86, 'multi_hidden', '[T, 4, 2048]');
     streamRun('fin-comb', 'multi-h', 1030, 1048, 198);

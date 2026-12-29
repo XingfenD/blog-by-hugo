@@ -172,7 +172,9 @@
             <!-- ÷√2048 & sqrt-sigmoid -> g [4×1] -->
             <path d="M 333 188 L 444 188" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#pgVioletArr)" />
             <text class="svg-sub" x="388" y="171" text-anchor="middle" style="font-family:var(--mono);font-size:8px;font-weight:700;fill:var(--violet);">÷ √2048</text>
-            <text class="svg-sub" x="388" y="182" text-anchor="middle" style="font-size:8px;font-weight:700;fill:var(--violet);">开方 sigmoid</text>
+            <g data-concept="sigmoid" style="cursor:pointer;">
+              <text class="svg-sub" x="388" y="182" text-anchor="middle" style="font-size:8px;font-weight:700;fill:var(--violet);text-decoration:underline;">开方 sigmoid</text>
+            </g>
             <text class="svg-sub" x="388" y="202" text-anchor="middle" style="font-family:var(--mono);font-size:7.6px;fill:var(--ink-2);">拼成 4 路</text>
 
             <!-- g [4×1] -->

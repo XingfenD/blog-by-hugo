@@ -1,5 +1,102 @@
 (function (Q) {
   'use strict';
+
+  function hMix(prefix) {
+    const edge = (d, color = 'Geo') => `
+      <path d="${d}" fill="none" stroke="${color === 'Teal' ? '#0d9488' : '#475569'}" stroke-width="1.4" marker-end="url(#${prefix}${color}Arr)" />`;
+    const tensor = (x, y, name, shape, color) => `
+      <g transform="translate(${x} ${y})" text-anchor="middle" style="font-family:var(--mono);">
+        <rect class="n-${color}" x="-46" y="-18" width="92" height="36" rx="6" stroke-width="1.4" />
+        <text class="svg-sub" y="-2" style="font-size:9.5px;font-weight:700;fill:var(--ink);">${name}</text>
+        <text class="svg-sub" y="11" style="font-size:8px;">${shape}</text>
+      </g>`;
+    const operator = (x, y, symbol) => `
+      <g transform="translate(${x} ${y})">
+        <circle class="n-indigo" r="12" stroke-width="1.4" />
+        <text class="svg-title" y="5" text-anchor="middle" style="font-size:15px;fill:var(--indigo);">${symbol}</text>
+      </g>`;
+
+    return `
+            <!-- ============ 算子 2：H_mix ============ -->
+            <rect x="16" y="310" width="616" height="334" rx="10" fill="rgba(13,148,136,0.035)" stroke="var(--teal)" stroke-width="1.3" stroke-dasharray="6 4" />
+            <text class="svg-label" x="620" y="326" text-anchor="end" style="font-weight:700;fill:var(--teal);font-size:9.5px;">H_mix</text>
+
+            <!-- 分组 RMSNorm -> xn -->
+            <path class="svg-edge" d="M 96 282 L 96 346" marker-end="url(#${prefix}GeoArr)" />
+            <g data-concept="hc_rmsnorm" style="cursor:pointer;">
+              <text class="svg-sub" x="104" y="332" text-anchor="start" style="font-size:8.5px;font-weight:700;fill:var(--violet);text-decoration:underline;">分组 RMSNorm</text>
+            </g>
+
+            <text class="svg-sub" x="42" y="344" text-anchor="start" style="font-size:7.6px;font-family:var(--mono);">[4×2048]</text>
+            <g>
+              <rect x="42" y="348" width="108" height="44" rx="6" fill="#ffffff" stroke="var(--indigo-bdr)" stroke-width="1.6" />
+              <rect x="43" y="349" width="106" height="10" rx="4" fill="#93c5fd" />
+              <rect x="43" y="359.5" width="106" height="10" fill="#ddd6fe" />
+              <rect x="43" y="370" width="106" height="10" fill="#e0f2fe" />
+              <rect x="43" y="380.5" width="106" height="10.5" rx="4" fill="#99f6e4" />
+              <line x1="42" y1="359" x2="150" y2="359" stroke="var(--indigo-bdr)" stroke-width="0.5" opacity="0.6" />
+              <line x1="42" y1="370" x2="150" y2="370" stroke="var(--indigo-bdr)" stroke-width="0.5" opacity="0.6" />
+              <line x1="42" y1="381" x2="150" y2="381" stroke="var(--indigo-bdr)" stroke-width="0.5" opacity="0.6" />
+              <text class="svg-sub" x="96" y="357" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#1e3a8a;">xn₀</text>
+              <text class="svg-sub" x="96" y="367.5" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#4c1d95;">xn₁</text>
+              <text class="svg-sub" x="96" y="378" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#0c4a6e;">xn₂</text>
+              <text class="svg-sub" x="96" y="388.5" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#134e4a;">xn₃</text>
+            </g>
+
+            <!-- 合并低秩投影 -->
+            <text class="svg-sub" x="174" y="351" text-anchor="middle" style="font-size:7.6px;fill:var(--indigo);font-weight:700;">展平</text>
+            <text class="svg-sub" x="174" y="361" text-anchor="middle" style="font-size:7.2px;font-family:var(--mono);fill:var(--indigo);">[1×8192]</text>
+            <text class="svg-title" x="174" y="379" text-anchor="middle" style="font-size:15px;">×</text>
+
+            <text class="svg-sub" x="256" y="340" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[8192×260]</text>
+            <rect class="n-slate" x="196" y="346" width="76" height="48" rx="6" stroke-width="1.4" />
+            <text class="svg-sub" x="234" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--ink);">W_down</text>
+            <rect class="n-violet" x="274" y="346" width="44" height="48" rx="6" stroke-width="1.4" />
+            <text class="svg-sub" x="296" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--ink);">W_inj</text>
+
+            <text class="svg-title" x="342" y="375" text-anchor="middle" style="font-size:15px;">=</text>
+
+            <text class="svg-sub" x="424" y="350" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[1×256]</text>
+            <rect class="n-slate" x="366" y="356" width="116" height="28" rx="6" stroke-width="1.4" />
+            <text class="svg-sub" x="424" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--ink);">lowrank</text>
+
+            <text class="svg-sub" x="556" y="350" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[1×4]</text>
+            <rect class="n-violet" x="506" y="356" width="100" height="28" rx="6" stroke-width="1.5" />
+            <text class="svg-sub" x="556" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--ink);">inj</text>
+
+            <path d="M556 384 V696" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#${prefix}VioletArr)" />
+            <text class="svg-sub" x="562" y="532" style="font-size:8px;fill:var(--violet);font-weight:700;">暂存</text>
+
+            <!-- 上投影：z × W_up -->
+            ${edge('M424 384 V438')}
+            <text class="svg-sub" x="434" y="405" style="font-size:9px;fill:var(--teal);">÷4</text>
+            <g data-concept="silu" style="cursor:pointer;">
+              <text class="svg-sub" x="434" y="424" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--teal);text-decoration:underline;">SiLU</text>
+            </g>
+            ${tensor(424, 458, 'z', '[1×256]', 'teal')}
+            ${edge('M378 458 H344')}
+            ${tensor(330, 522, 'W_up', '[256×8192]', 'slate')}
+            ${edge('M330 504 V472')}
+            ${operator(330, 458, '×')}
+            ${edge('M318 458 H284')}
+            ${tensor(236, 458, 'g', '[4×2048]', 'indigo')}
+
+            <!-- 复用归一化后的四路输入 -->
+            ${edge('M236 476 V540')}
+            <g data-concept="sigmoid" style="cursor:pointer;">
+              <text class="svg-sub" x="226" y="512" text-anchor="end" style="font-size:8.5px;font-weight:700;fill:var(--violet);text-decoration:underline;">逐元素 σ</text>
+            </g>
+            ${tensor(236, 560, 'σ(g)', '[4×2048]', 'violet')}
+            ${edge('M190 560 H152')}
+            ${edge('M96 392 V550 Q96 560 106 560 H124')}
+            <text class="svg-sub" x="106" y="462" style="font-size:8.5px;font-weight:700;fill:var(--indigo);">复用 xn</text>
+            ${operator(138, 560, '⊙')}
+            ${edge('M138 572 V592', 'Teal')}
+            ${tensor(138, 612, 'u', '[4×2048]', 'teal')}
+            ${edge('M138 630 V696', 'Teal')}
+            <text class="svg-sub" x="148" y="662" style="font-size:8.5px;font-weight:700;fill:var(--teal);">4 路按列求平均（÷4）</text>`;
+  }
+
   Object.assign(Q.diagrams.flows, {
     attn_hc: `<svg viewBox="0 0 720 764" role="img" aria-label="attn_hc 输入输出矩阵变换流程图（拆分 H_combine 与 H_mix）">
             <defs>
@@ -47,7 +144,7 @@
             <text class="svg-label" x="692" y="120" text-anchor="end" style="font-weight:700;fill:var(--violet);font-size:9.5px;">H_combine</text>
 
             <path d="M 310 74 L 310 134" fill="none" stroke="#7c3aed" stroke-width="1.4" marker-end="url(#ahcVioletArr)" />
-            <g data-concept="hc_inj_scale" style="cursor:pointer;">
+            <g data-concept="sigmoid" style="cursor:pointer;">
               <text class="svg-sub" x="318" y="121" text-anchor="start" style="font-family:var(--mono);font-size:8.5px;font-weight:700;fill:var(--violet);text-decoration:underline;">2σ(·/4)</text>
             </g>
 
@@ -104,103 +201,7 @@
             <path d="M 150 260 L 664 260 L 664 696" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ahcGeoArr)" />
             <text class="svg-sub" x="420" y="254" text-anchor="middle" style="font-size:8px;fill:var(--muted);">h' 原样下传</text>
 
-            <!-- ============ 算子 2：H_mix ============ -->
-            <rect x="16" y="310" width="616" height="334" rx="10" fill="rgba(13,148,136,0.035)" stroke="var(--teal)" stroke-width="1.3" stroke-dasharray="6 4" />
-            <text class="svg-label" x="620" y="326" text-anchor="end" style="font-weight:700;fill:var(--teal);font-size:9.5px;">H_mix</text>
-
-            <!-- 分组 RMSNorm -> xn -->
-            <path class="svg-edge" d="M 96 282 L 96 346" marker-end="url(#ahcGeoArr)" />
-            <g data-concept="hc_rmsnorm" style="cursor:pointer;">
-              <text class="svg-sub" x="104" y="332" text-anchor="start" style="font-size:8.5px;font-weight:700;fill:var(--violet);text-decoration:underline;">分组 RMSNorm</text>
-            </g>
-
-            <text class="svg-sub" x="42" y="344" text-anchor="start" style="font-size:7.6px;font-family:var(--mono);">[4×2048]</text>
-            <g>
-              <rect x="42" y="348" width="108" height="44" rx="6" fill="#ffffff" stroke="var(--indigo-bdr)" stroke-width="1.6" />
-              <rect x="43" y="349" width="106" height="10" rx="4" fill="#93c5fd" />
-              <rect x="43" y="359.5" width="106" height="10" fill="#ddd6fe" />
-              <rect x="43" y="370" width="106" height="10" fill="#e0f2fe" />
-              <rect x="43" y="380.5" width="106" height="10.5" rx="4" fill="#99f6e4" />
-              <line x1="42" y1="359" x2="150" y2="359" stroke="var(--indigo-bdr)" stroke-width="0.5" opacity="0.6" />
-              <line x1="42" y1="370" x2="150" y2="370" stroke="var(--indigo-bdr)" stroke-width="0.5" opacity="0.6" />
-              <line x1="42" y1="381" x2="150" y2="381" stroke="var(--indigo-bdr)" stroke-width="0.5" opacity="0.6" />
-              <text class="svg-sub" x="96" y="357" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#1e3a8a;">xn₀</text>
-              <text class="svg-sub" x="96" y="367.5" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#4c1d95;">xn₁</text>
-              <text class="svg-sub" x="96" y="378" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#0c4a6e;">xn₂</text>
-              <text class="svg-sub" x="96" y="388.5" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#134e4a;">xn₃</text>
-            </g>
-
-            <!-- 合并低秩投影 -->
-            <text class="svg-sub" x="174" y="351" text-anchor="middle" style="font-size:7.6px;fill:var(--indigo);font-weight:700;">展平</text>
-            <text class="svg-sub" x="174" y="361" text-anchor="middle" style="font-size:7.2px;font-family:var(--mono);fill:var(--indigo);">[1×8192]</text>
-            <text class="svg-title" x="174" y="379" text-anchor="middle" style="font-size:15px;">×</text>
-
-            <text class="svg-sub" x="256" y="340" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[8192×260]</text>
-            <rect class="n-slate" x="196" y="346" width="76" height="48" rx="6" stroke-width="1.4" />
-            <text class="svg-sub" x="234" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--ink);">W_down</text>
-            <rect class="n-violet" x="274" y="346" width="44" height="48" rx="6" stroke-width="1.4" />
-            <text class="svg-sub" x="296" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--ink);">W_inj</text>
-
-            <text class="svg-title" x="342" y="375" text-anchor="middle" style="font-size:15px;">=</text>
-
-            <text class="svg-sub" x="424" y="350" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[1×256]</text>
-            <rect class="n-slate" x="366" y="356" width="116" height="28" rx="6" stroke-width="1.4" />
-            <text class="svg-sub" x="424" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--ink);">lowrank</text>
-
-            <text class="svg-sub" x="556" y="350" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[1×4]</text>
-            <rect class="n-violet" x="506" y="356" width="100" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="556" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--ink);">inj</text>
-
-            <!-- Express lane: inj -> bottom 输出 inj_attn (x=556) -->
-            <path d="M 556 384 L 556 696" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ahcVioletArr)" />
-            <text class="svg-sub" x="562" y="532" text-anchor="start" style="font-size:8px;fill:var(--violet);font-weight:700;">暂存</text>
-
-            <!-- lowrank -> ÷4 -> SiLU -> z -->
-            <path d="M 424 384 L 424 424 L 96 424 L 96 452" fill="none" stroke="#475569" stroke-width="1.3" marker-end="url(#ahcGeoArr)" />
-            <g data-concept="silu" style="cursor:pointer;">
-              <text class="svg-sub" x="272" y="418" text-anchor="middle" style="font-family:var(--mono);font-size:8.5px;font-weight:700;fill:var(--teal);text-decoration:underline;">÷4 · SiLU</text>
-            </g>
-
-            <!-- 上投影 z × W_up = g -->
-            <text class="svg-sub" x="104" y="451" text-anchor="start" style="font-size:8px;font-family:var(--mono);">[1×256]</text>
-            <rect class="n-teal" x="42" y="456" width="108" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="96" y="474" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;font-weight:700;fill:var(--ink);">z</text>
-
-            <text class="svg-title" x="174" y="475" text-anchor="middle" style="font-size:15px;">×</text>
-
-            <text class="svg-sub" x="256" y="446" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[256×8192]</text>
-            <rect class="n-slate" x="196" y="452" width="120" height="36" rx="6" stroke-width="1.4" />
-            <text class="svg-sub" x="256" y="474" text-anchor="middle" style="font-family:var(--mono);font-size:9.2px;font-weight:700;fill:var(--ink);">W_up</text>
-
-            <text class="svg-title" x="342" y="475" text-anchor="middle" style="font-size:15px;">=</text>
-
-            <text class="svg-sub" x="424" y="451" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[4×2048]</text>
-            <rect class="n-indigo" x="366" y="456" width="116" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="424" y="474" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;font-weight:700;fill:var(--ink);">g</text>
-
-            <!-- 门控加权平均 σ(g) ⊙ xn -> block_input -->
-            <path d="M 424 484 L 424 524 L 96 524 L 96 548" fill="none" stroke="#475569" stroke-width="1.3" marker-end="url(#ahcGeoArr)" />
-            <text class="svg-sub" x="260" y="517" text-anchor="middle" style="font-family:var(--mono);font-size:8.5px;font-weight:700;fill:var(--violet);">σ(·) 逐元素</text>
-
-            <text class="svg-sub" x="104" y="547" text-anchor="start" style="font-size:8px;font-family:var(--mono);">[4×2048]</text>
-            <rect class="n-violet" x="42" y="552" width="108" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="96" y="570" text-anchor="middle" style="font-family:var(--mono);font-size:9.2px;font-weight:700;fill:var(--ink);">σ(g)</text>
-
-            <text class="svg-title" x="174" y="571" text-anchor="middle" style="font-size:15px;">⊙</text>
-
-            <text class="svg-sub" x="256" y="546" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[4×2048]（复用 xn）</text>
-            <rect class="n-indigo" x="196" y="552" width="120" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="256" y="570" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;font-weight:700;fill:var(--ink);">xn</text>
-
-            <text class="svg-title" x="342" y="571" text-anchor="middle" style="font-size:15px;">=</text>
-
-            <text class="svg-sub" x="424" y="546" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[4×2048]</text>
-            <rect class="n-teal" x="366" y="552" width="116" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="424" y="570" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;font-weight:700;fill:var(--ink);">u</text>
-
-            <!-- u -> 4路求平均 -> block_input -->
-            <path d="M 424 580 L 424 620 L 138 620 L 138 696" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#ahcTealArr)" />
-            <text class="svg-sub" x="282" y="613" text-anchor="middle" style="font-size:8.5px;font-weight:700;fill:var(--teal);">4 路按列求平均（÷4）</text>
+            ${hMix('ahc')}
 
             <!-- ============ 输出层 (3 个) ============ -->
             <rect x="16" y="670" width="688" height="84" rx="10" fill="rgba(241,245,249,0.55)" stroke="var(--bdr-strong)" stroke-width="1.2" stroke-dasharray="5 3" />
@@ -264,7 +265,7 @@
             <text class="svg-label" x="692" y="120" text-anchor="end" style="font-weight:700;fill:var(--violet);font-size:9.5px;">H_combine</text>
 
             <path d="M 310 74 L 310 134" fill="none" stroke="#7c3aed" stroke-width="1.4" marker-end="url(#mhcVioletArr)" />
-            <g data-concept="hc_inj_scale" style="cursor:pointer;">
+            <g data-concept="sigmoid" style="cursor:pointer;">
               <text class="svg-sub" x="318" y="121" text-anchor="start" style="font-family:var(--mono);font-size:8.5px;font-weight:700;fill:var(--violet);text-decoration:underline;">2σ(·/4)</text>
             </g>
 
@@ -320,103 +321,7 @@
             <path d="M 150 260 L 664 260 L 664 696" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#mhcGeoArr)" />
             <text class="svg-sub" x="420" y="254" text-anchor="middle" style="font-size:8px;fill:var(--muted);">h' 原样下传</text>
 
-            <!-- ============ 算子 2：H_mix ============ -->
-            <rect x="16" y="310" width="616" height="334" rx="10" fill="rgba(13,148,136,0.035)" stroke="var(--teal)" stroke-width="1.3" stroke-dasharray="6 4" />
-            <text class="svg-label" x="620" y="326" text-anchor="end" style="font-weight:700;fill:var(--teal);font-size:9.5px;">H_mix</text>
-
-            <!-- 分组 RMSNorm -> xn -->
-            <path class="svg-edge" d="M 96 282 L 96 346" marker-end="url(#mhcGeoArr)" />
-            <g data-concept="hc_rmsnorm" style="cursor:pointer;">
-              <text class="svg-sub" x="104" y="332" text-anchor="start" style="font-size:8.5px;font-weight:700;fill:var(--violet);text-decoration:underline;">分组 RMSNorm</text>
-            </g>
-
-            <text class="svg-sub" x="42" y="344" text-anchor="start" style="font-size:7.6px;font-family:var(--mono);">[4×2048]</text>
-            <g>
-              <rect x="42" y="348" width="108" height="44" rx="6" fill="#ffffff" stroke="var(--indigo-bdr)" stroke-width="1.6" />
-              <rect x="43" y="349" width="106" height="10" rx="4" fill="#93c5fd" />
-              <rect x="43" y="359.5" width="106" height="10" fill="#ddd6fe" />
-              <rect x="43" y="370" width="106" height="10" fill="#e0f2fe" />
-              <rect x="43" y="380.5" width="106" height="10.5" rx="4" fill="#99f6e4" />
-              <line x1="42" y1="359" x2="150" y2="359" stroke="var(--indigo-bdr)" stroke-width="0.5" opacity="0.6" />
-              <line x1="42" y1="370" x2="150" y2="370" stroke="var(--indigo-bdr)" stroke-width="0.5" opacity="0.6" />
-              <line x1="42" y1="381" x2="150" y2="381" stroke="var(--indigo-bdr)" stroke-width="0.5" opacity="0.6" />
-              <text class="svg-sub" x="96" y="357" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#1e3a8a;">xn₀</text>
-              <text class="svg-sub" x="96" y="367.5" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#4c1d95;">xn₁</text>
-              <text class="svg-sub" x="96" y="378" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#0c4a6e;">xn₂</text>
-              <text class="svg-sub" x="96" y="388.5" text-anchor="middle" style="font-family:var(--mono);font-size:7.2px;font-weight:700;fill:#134e4a;">xn₃</text>
-            </g>
-
-            <!-- 合并低秩投影 -->
-            <text class="svg-sub" x="174" y="351" text-anchor="middle" style="font-size:7.6px;fill:var(--indigo);font-weight:700;">展平</text>
-            <text class="svg-sub" x="174" y="361" text-anchor="middle" style="font-size:7.2px;font-family:var(--mono);fill:var(--indigo);">[1×8192]</text>
-            <text class="svg-title" x="174" y="379" text-anchor="middle" style="font-size:15px;">×</text>
-
-            <text class="svg-sub" x="256" y="340" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[8192×260]</text>
-            <rect class="n-slate" x="196" y="346" width="76" height="48" rx="6" stroke-width="1.4" />
-            <text class="svg-sub" x="234" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--ink);">W_down</text>
-            <rect class="n-violet" x="274" y="346" width="44" height="48" rx="6" stroke-width="1.4" />
-            <text class="svg-sub" x="296" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--ink);">W_inj</text>
-
-            <text class="svg-title" x="342" y="375" text-anchor="middle" style="font-size:15px;">=</text>
-
-            <text class="svg-sub" x="424" y="350" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[1×256]</text>
-            <rect class="n-slate" x="366" y="356" width="116" height="28" rx="6" stroke-width="1.4" />
-            <text class="svg-sub" x="424" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--ink);">lowrank</text>
-
-            <text class="svg-sub" x="556" y="350" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[1×4]</text>
-            <rect class="n-violet" x="506" y="356" width="100" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="556" y="374" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--ink);">inj</text>
-
-            <!-- Express lane: inj -> bottom 输出 inj_mlp (x=556) -->
-            <path d="M 556 384 L 556 696" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#mhcVioletArr)" />
-            <text class="svg-sub" x="562" y="532" text-anchor="start" style="font-size:8px;fill:var(--violet);font-weight:700;">暂存</text>
-
-            <!-- lowrank -> ÷4 -> SiLU -> z -->
-            <path d="M 424 384 L 424 424 L 96 424 L 96 452" fill="none" stroke="#475569" stroke-width="1.3" marker-end="url(#mhcGeoArr)" />
-            <g data-concept="silu" style="cursor:pointer;">
-              <text class="svg-sub" x="272" y="418" text-anchor="middle" style="font-family:var(--mono);font-size:8.5px;font-weight:700;fill:var(--teal);text-decoration:underline;">÷4 · SiLU</text>
-            </g>
-
-            <!-- 上投影 z × W_up = g -->
-            <text class="svg-sub" x="104" y="451" text-anchor="start" style="font-size:8px;font-family:var(--mono);">[1×256]</text>
-            <rect class="n-teal" x="42" y="456" width="108" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="96" y="474" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;font-weight:700;fill:var(--ink);">z</text>
-
-            <text class="svg-title" x="174" y="475" text-anchor="middle" style="font-size:15px;">×</text>
-
-            <text class="svg-sub" x="256" y="446" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[256×8192]</text>
-            <rect class="n-slate" x="196" y="452" width="120" height="36" rx="6" stroke-width="1.4" />
-            <text class="svg-sub" x="256" y="474" text-anchor="middle" style="font-family:var(--mono);font-size:9.2px;font-weight:700;fill:var(--ink);">W_up</text>
-
-            <text class="svg-title" x="342" y="475" text-anchor="middle" style="font-size:15px;">=</text>
-
-            <text class="svg-sub" x="424" y="451" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[4×2048]</text>
-            <rect class="n-indigo" x="366" y="456" width="116" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="424" y="474" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;font-weight:700;fill:var(--ink);">g</text>
-
-            <!-- 门控加权平均 σ(g) ⊙ xn -> block_input -->
-            <path d="M 424 484 L 424 524 L 96 524 L 96 548" fill="none" stroke="#475569" stroke-width="1.3" marker-end="url(#mhcGeoArr)" />
-            <text class="svg-sub" x="260" y="517" text-anchor="middle" style="font-family:var(--mono);font-size:8.5px;font-weight:700;fill:var(--violet);">σ(·) 逐元素</text>
-
-            <text class="svg-sub" x="104" y="547" text-anchor="start" style="font-size:8px;font-family:var(--mono);">[4×2048]</text>
-            <rect class="n-violet" x="42" y="552" width="108" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="96" y="570" text-anchor="middle" style="font-family:var(--mono);font-size:9.2px;font-weight:700;fill:var(--ink);">σ(g)</text>
-
-            <text class="svg-title" x="174" y="571" text-anchor="middle" style="font-size:15px;">⊙</text>
-
-            <text class="svg-sub" x="256" y="546" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[4×2048]（复用 xn）</text>
-            <rect class="n-indigo" x="196" y="552" width="120" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="256" y="570" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;font-weight:700;fill:var(--ink);">xn</text>
-
-            <text class="svg-title" x="342" y="571" text-anchor="middle" style="font-size:15px;">=</text>
-
-            <text class="svg-sub" x="424" y="546" text-anchor="middle" style="font-size:8px;font-family:var(--mono);">[4×2048]</text>
-            <rect class="n-teal" x="366" y="552" width="116" height="28" rx="6" stroke-width="1.5" />
-            <text class="svg-sub" x="424" y="570" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;font-weight:700;fill:var(--ink);">u</text>
-
-            <!-- u -> 4路求平均 -> block_input -->
-            <path d="M 424 580 L 424 620 L 138 620 L 138 696" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#mhcTealArr)" />
-            <text class="svg-sub" x="282" y="613" text-anchor="middle" style="font-size:8.5px;font-weight:700;fill:var(--teal);">4 路按列求平均（÷4）</text>
+            ${hMix('mhc')}
 
             <!-- ============ 输出层 (3 个) ============ -->
             <rect x="16" y="670" width="688" height="84" rx="10" fill="rgba(241,245,249,0.55)" stroke="var(--bdr-strong)" stroke-width="1.2" stroke-dasharray="5 3" />
@@ -599,7 +504,9 @@
             <text class="svg-sub" x="840" y="290" text-anchor="middle" style="font-family:var(--mono);font-size:8.8px;font-weight:700;fill:var(--ink);">s [1×1]</text>
 
             <path class="svg-edge" d="M 840 298 L 840 322" marker-end="url(#moeGeoArr)" />
-            <text class="svg-sub" x="848" y="314" text-anchor="start" style="font-family:var(--mono);font-size:8px;font-weight:700;fill:var(--violet);">σ(·)</text>
+            <g data-concept="sigmoid" style="cursor:pointer;">
+              <text class="svg-sub" x="848" y="314" text-anchor="start" style="font-family:var(--mono);font-size:8px;font-weight:700;fill:var(--violet);text-decoration:underline;">σ(·)</text>
+            </g>
 
             <rect class="n-violet" x="794" y="324" width="92" height="24" rx="5" stroke-width="1.4" />
             <text class="svg-sub" x="840" y="340" text-anchor="middle" style="font-family:var(--mono);font-size:8.8px;font-weight:700;fill:var(--ink);">sg [1×1]</text>
@@ -625,43 +532,6 @@
             <rect class="n-teal" x="495" y="610" width="200" height="28" rx="6" stroke-width="1.8" />
             <text class="svg-sub" x="595" y="628" text-anchor="middle" style="font-family:var(--mono);font-size:10px;font-weight:700;fill:var(--ink);">mlp_out</text>
             <text class="svg-sub" x="706" y="628" text-anchor="start" style="font-size:8.5px;fill:var(--teal);font-weight:700;">[1×2048]</text>
-          </svg>`,
-    hc_inj_scale: `<svg viewBox="0 0 580 226">
-            <!-- plot area: x in [-12, 12] -> [64, 520] (step 19px/unit); y in [0, 2] -> [174, 34] (70px/unit) -->
-            <!-- asymptotes y=2, y=1, y=0 -->
-            <line x1="64" y1="34" x2="520" y2="34" stroke="var(--bdr-strong)" stroke-width="1" stroke-dasharray="4 4" />
-            <line x1="64" y1="104" x2="520" y2="104" stroke="var(--bdr)" stroke-width="1" stroke-dasharray="3 3" />
-            <line x1="64" y1="174" x2="520" y2="174" stroke="var(--bdr-strong)" stroke-width="1.2" />
-            <!-- x=0 axis -->
-            <line x1="292" y1="26" x2="292" y2="180" stroke="var(--bdr-strong)" stroke-width="1.2" />
-
-            <!-- y labels -->
-            <text class="svg-sub" x="56" y="38" text-anchor="end" style="font-family:var(--mono);font-size:10px;">2.0</text>
-            <text class="svg-sub" x="56" y="108" text-anchor="end" style="font-family:var(--mono);font-size:10px;font-weight:700;fill:var(--violet);">1.0</text>
-            <text class="svg-sub" x="56" y="178" text-anchor="end" style="font-family:var(--mono);font-size:10px;">0.0</text>
-
-            <!-- x labels -->
-            <text class="svg-sub" x="140" y="191" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;">-8</text>
-            <text class="svg-sub" x="216" y="191" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;">-4</text>
-            <text class="svg-sub" x="292" y="191" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;">0</text>
-            <text class="svg-sub" x="368" y="191" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;">+4</text>
-            <text class="svg-sub" x="444" y="191" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;">+8</text>
-
-            <!-- Curve: y = 2 / (1 + exp(-x/4)) -->
-            <path d="M 64 167.4 L 102 163.4 L 140 157.3 L 178 148.0 L 216 135.0 L 254 120.2 L 292 104.0 L 330 87.8 L 368 73.0 L 406 60.0 L 444 50.7 L 482 44.6 L 520 40.6"
-              fill="none" stroke="var(--violet)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-
-            <!-- Key points -->
-            <circle cx="140" cy="157.3" r="4" fill="var(--violet)" />
-            <text class="svg-sub" x="140" y="146" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--violet);">0.24</text>
-
-            <circle cx="292" cy="104.0" r="4.5" fill="var(--teal)" />
-            <text class="svg-sub" x="304" y="119" style="font-family:var(--mono);font-size:9.5px;font-weight:700;fill:var(--teal);">(0, 1.00) 标准残差</text>
-
-            <circle cx="444" cy="50.7" r="4" fill="var(--violet)" />
-            <text class="svg-sub" x="444" y="42" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--violet);">1.76</text>
-
-            <text class="svg-label" x="290" y="213" text-anchor="middle" style="font-family:var(--mono);font-size:10px;">inj &lt; 0: s ∈ (0, 1)　·　inj = 0: s = 1　·　inj &gt; 0: s ∈ (1, 2)</text>
           </svg>`,
     hc_rmsnorm: `<svg viewBox="0 0 880 138">
             <defs>
