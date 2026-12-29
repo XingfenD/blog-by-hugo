@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="zh" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="从 token_ids 到输出 token">
+<title>图解 Qwen4-35B-A3B 完整前向流程</title>
+
+
+<link rel="canonical" href="https://xingfend.github.io/blog-by-hugo/post/qwen4-35b-a3b-forward-flow/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap">
+
+
+<link rel="stylesheet" href="/blog-by-hugo/scss/style.min.903fd1495dc2b9c6493e8ff8fede119dd85b21f4d83c0065185a91670af2f399.css"><meta property='og:title' content="图解 Qwen4-35B-A3B 完整前向流程">
+<meta property='og:description' content="从 token_ids 到输出 token">
+<meta property='og:url' content='https://xingfend.github.io/blog-by-hugo/post/qwen4-35b-a3b-forward-flow/'>
+<meta property='og:site_name' content='星分'>
+<meta property='og:type' content='article'><meta property='article:section' content='Post' /><meta property='article:tag' content='Qwen4' /><meta property='article:tag' content='LLM' /><meta property='article:tag' content='Transformer' /><meta property='article:published_time' content='2026-12-28T08:48:58&#43;00:00'/><meta property='article:modified_time' content='2026-12-29T03:42:53&#43;00:00'/>
+<meta name="twitter:title" content="图解 Qwen4-35B-A3B 完整前向流程">
+<meta name="twitter:description" content="从 token_ids 到输出 token">
+    <link rel="shortcut icon" href="/blog-by-hugo/favicon.ico" />
+
+    </head>
+    <body class="
+    article-page
+    ">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended"><aside class="sidebar left-sidebar sticky ">
+    <button class="hamburger hamburger--spin" type="button" id="toggle-menu" aria-label="切换菜单">
+        <span class="hamburger-box">
+            <span class="hamburger-inner"></span>
+        </span>
+    </button>
+
+    <header>
+        <figure class="site-avatar">
+                <a href="/blog-by-hugo/">
+                    <img src="/blog-by-hugo/img/avatar.png" 
+                        width="1260"
+                        height="1172"
+                        class="site-logo"
+                        loading="lazy"
+                        alt="Avatar">
+                </a>
+                
+                    <span class="emoji">🙂‍↔️</span>
+                
+            </figure>
+        
+        
+        <div class="site-meta">
+            <h1 class="site-name"><a href="/blog-by-hugo/">星分</a></h1>
+            <h2 class="site-description">挽星.</h2>
+        </div>
+    </header><ol class="menu-social">
+            
+                <li>
+                    <a 
+                        href='mailto:xingfen.fendy@outlook.com'
+                        
+                        title="Email"
+                        rel="me"
+                    >
+                        
+                        
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+
+                        
+                    </a>
+                </li>
+            
+                <li>
+                    <a 
+                        href='https://github.com/XingfenD'
+                        
+                        title="GitHub"
+                        rel="me"
+                    >
+                        
+                        
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-brand-github" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+  <path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" />
+</svg>
+
+
+
+                        
+                    </a>
+                </li>
+            
+        </ol><ol class="menu" id="main-menu">
+        
+        
+        
+        <li >
+            <a href='/blog-by-hugo/' >
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-home" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <polyline points="5 12 3 12 12 3 21 12 19 12" />
+  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+  <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+</svg>
+
+
+
+                
+                <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/blog-by-hugo/page/archives/' >
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-archive" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <rect x="3" y="4" width="18" height="4" rx="2" />
+  <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10" />
+  <line x1="10" y1="12" x2="14" y2="12" />
+</svg>
+
+
+
+                
+                <span>归档</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/blog-by-hugo/micro/' >
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-messages" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10" />
+  <path d="M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2" />
+</svg>
+
+
+
+                
+                <span>随笔</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/blog-by-hugo/page/search/' >
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-search" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="10" cy="10" r="7" />
+  <line x1="21" y1="21" x2="15" y2="15" />
+</svg>
+
+
+
+                
+                <span>搜索</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/blog-by-hugo/page/about/' >
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-user" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="7" r="4" />
+  <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+</svg>
+
+
+
+                
+                <span>关于</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/blog-by-hugo/page/links/' >
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>链接</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/blog-by-hugo/excerpt/' >
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-collection" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <rect x="3" y="3" width="7" height="7"/>
+  <rect x="14" y="3" width="7" height="7"/>
+  <rect x="14" y="14" width="7" height="7"/>
+  <rect x="3" y="14" width="7" height="7"/>
+</svg>
+
+                
+                <span>摘抄</span>
+            </a>
+        </li>
+        
+        <li class="menu-bottom-section">
+            <ol class="menu">
+
+                
+                    <li id="dark-mode-toggle">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-left" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="8" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-right" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="16" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <span>暗色模式</span>
+                    </li>
+                
+
+                <li class="sidebar-sitemap-link">
+                    <a href="/blog-by-hugo/page/sitemap/">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3z" /><path d="M9 4v13" /><path d="M15 7v13" /></svg>
+                        <span>站点导航</span>
+                    </a>
+                </li>
+            </ol>
+        </li>
+    </ol>
+</aside>
+
+    <aside class="sidebar right-sidebar sticky">
+        
+        
+            
+                
+    <section class="widget archives">
+        <div class="widget-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+        </div>
+        <h2 class="widget-title section-title">目录</h2>
+        
+        <div class="widget--toc">
+            <nav class="toc-nav" id="TableOfContents">
+                
+  <ul>
+    <li><a href="#map">全模型端到端总览</a></li>
+    <li><a href="#p6">一、相较前代的新机制</a></li>
+    <li><a href="#p1">二、入口与 N-gram Embedding</a>
+      <ul>
+        <li><a href="#p1-5">2.1 设计意义与语义理解</a></li>
+        <li><a href="#p1-2">2.2 步骤 1 · 输入前端</a></li>
+        <li><a href="#p1-3">2.3 步骤 2 · Token Embedding 复制 4 路</a></li>
+        <li><a href="#p1-4">2.4 N-gram Embedding</a></li>
+      </ul>
+    </li>
+    <li><a href="#p2">三、10 ×（3 GDN + 1 QSA）循环骨架</a>
+      <ul>
+        <li><a href="#p2-1">3.1 40 层排布</a></li>
+        <li><a href="#p2-2">3.2 单层内部数据流</a></li>
+        <li><a href="#p2-3">3.3 延迟写回（Delayed Combine）</a></li>
+        <li><a href="#p2-4">3.4 四路残差分化：1 长程 + 3 局部</a></li>
+      </ul>
+    </li>
+    <li><a href="#p3">四、GDN 线性注意力</a>
+      <ul>
+        <li><a href="#p3-1">4.1 批量数据流与状态递推</a></li>
+        <li><a href="#p3-2">4.2 序列与状态缓存</a></li>
+        <li><a href="#p3-3">4.3 为什么不存 KV：固定状态 vs KV Cache</a></li>
+      </ul>
+    </li>
+    <li><a href="#p4">五、QSA 稀疏注意力</a>
+      <ul>
+        <li><a href="#p4-1">5.1 总体流程：压缩索引器与稀疏主注意力</a></li>
+        <li><a href="#p4-2">5.2 混合精度缓存与 1M 显存预算</a></li>
+        <li><a href="#p4-3">5.3 两阶段训练</a></li>
+      </ul>
+    </li>
+    <li><a href="#p5">六、最终混合器、LM Head 与 MTP</a>
+      <ul>
+        <li><a href="#p5-1">6.1 最终混合器的两路输出</a></li>
+        <li><a href="#p5-2">6.2 LM Head 与下一枚 token</a></li>
+        <li><a href="#p5-3">6.3 MTP-3 起草</a></li>
+      </ul>
+    </li>
+    <li><a href="#a2">附录 B · 源码与依据索引</a>
+      <ul>
+        <li><a href="#a2-docs">B.1 技术报告与公开资料</a></li>
+        <li><a href="#a2-vllm">B.2 vLLM 源码索引</a></li>
+      </ul>
+    </li>
+  </ul>
+
+            </nav>
+        </div>
+    </section>
+
+            
+        
+    </aside>
+
+
+            <main class="main full-width">
+    <article class="main-article">
+    <header class="article-header">
+
+    <div class="article-details">
+    
+    <header class="article-category">
+        
+            
+            
+            
+            <a href="/blog-by-hugo/categories/program/" style="background-color: #2a9d8f; color: #fff;">
+                编程
+            </a>
+        
+    </header>
+    
+
+    <div class="article-title-wrapper">
+        <h2 class="article-title">
+            <a href="/blog-by-hugo/post/qwen4-35b-a3b-forward-flow/">图解 Qwen4-35B-A3B 完整前向流程</a>
+        </h2>
+    
+        
+        <h3 class="article-subtitle">
+            从 token_ids 到输出 token
+        </h3>
+        
+    </div>
+
+    
+    
+    
+    
+    
+    
+    
+    <footer class="article-meta">
+        
+            <div class="inline-meta">
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-calendar-time" width="56" height="56" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4" />
+  <circle cx="18" cy="18" r="4" />
+  <path d="M15 3v4" />
+  <path d="M7 3v4" />
+  <path d="M3 11h16" />
+  <path d="M18 16.496v1.504l1 1" />
+</svg>
+                    <time class="article-time--published" datetime='2026-12-28T08:48:58Z'>Dec 28, 2026</time>
+                
+
+                
+            </div>
+        
+
+        
+
+        
+
+        
+    </footer>
+    
+</div>
+
+</header>
+
+    
+    
+
+    
+    
+
+    
+    <aside class="article-toc">
+        <details>
+            <summary>
+                <div class="article-toc-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-right"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 6l6 6l-6 6" /></svg>
+                    <span>目录</span>
+                </div>
+            </summary>
+            <nav class="toc-nav">
+                
+  <ul>
+    <li><a href="#map">全模型端到端总览</a></li>
+    <li><a href="#p6">一、相较前代的新机制</a></li>
+    <li><a href="#p1">二、入口与 N-gram Embedding</a>
+      <ul>
+        <li><a href="#p1-5">2.1 设计意义与语义理解</a></li>
+        <li><a href="#p1-2">2.2 步骤 1 · 输入前端</a></li>
+        <li><a href="#p1-3">2.3 步骤 2 · Token Embedding 复制 4 路</a></li>
+        <li><a href="#p1-4">2.4 N-gram Embedding</a></li>
+      </ul>
+    </li>
+    <li><a href="#p2">三、10 ×（3 GDN + 1 QSA）循环骨架</a>
+      <ul>
+        <li><a href="#p2-1">3.1 40 层排布</a></li>
+        <li><a href="#p2-2">3.2 单层内部数据流</a></li>
+        <li><a href="#p2-3">3.3 延迟写回（Delayed Combine）</a></li>
+        <li><a href="#p2-4">3.4 四路残差分化：1 长程 + 3 局部</a></li>
+      </ul>
+    </li>
+    <li><a href="#p3">四、GDN 线性注意力</a>
+      <ul>
+        <li><a href="#p3-1">4.1 批量数据流与状态递推</a></li>
+        <li><a href="#p3-2">4.2 序列与状态缓存</a></li>
+        <li><a href="#p3-3">4.3 为什么不存 KV：固定状态 vs KV Cache</a></li>
+      </ul>
+    </li>
+    <li><a href="#p4">五、QSA 稀疏注意力</a>
+      <ul>
+        <li><a href="#p4-1">5.1 总体流程：压缩索引器与稀疏主注意力</a></li>
+        <li><a href="#p4-2">5.2 混合精度缓存与 1M 显存预算</a></li>
+        <li><a href="#p4-3">5.3 两阶段训练</a></li>
+      </ul>
+    </li>
+    <li><a href="#p5">六、最终混合器、LM Head 与 MTP</a>
+      <ul>
+        <li><a href="#p5-1">6.1 最终混合器的两路输出</a></li>
+        <li><a href="#p5-2">6.2 LM Head 与下一枚 token</a></li>
+        <li><a href="#p5-3">6.3 MTP-3 起草</a></li>
+      </ul>
+    </li>
+    <li><a href="#a2">附录 B · 源码与依据索引</a>
+      <ul>
+        <li><a href="#a2-docs">B.1 技术报告与公开资料</a></li>
+        <li><a href="#a2-vllm">B.2 vLLM 源码索引</a></li>
+      </ul>
+    </li>
+  </ul>
+
+            </nav>
+        </details>
+    </aside>
+    
+
+    
+        <section class="article-content">
+    
+    
+    <link rel="stylesheet" href="styles/tokens.css" />
+<link rel="stylesheet" href="styles/base.css" />
+<link rel="stylesheet" href="styles/diagrams.css" />
+<link rel="stylesheet" href="styles/modal.css" />
+<link rel="stylesheet" href="styles/widgets.css" />
+<link rel="stylesheet" href="styles/layers.css" />
+<div class="qwen-flow">
+<p>本文依据 <a class="link" href="https://github.com/QwenLM/Qwen4/blob/a2d8b7b6ebc9500b13725877f2cefacae5e72e25/tech_report.pdf"  target="_blank" rel="noopener"
+    >Qwen4 技术报告</a>（§2.1–§2.3、§3.1–§3.3）和 <a class="link" href="https://github.com/vllm-project/vllm/tree/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia"  target="_blank" rel="noopener"
+    >vLLM 实现</a>（<code>702659c961</code>），完整索引见<a class="link" href="#a2" >附录 B</a>。</p>
+<h2 id="map">全模型端到端总览
+</h2><figure>
+<div data-diagram="map-overview"></div>
+</figure>
+<h2 id="p6">一、相较前代的新机制
+</h2><div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>新机制</th>
+          <th>Qwen3.5 / Qwen3-Next</th>
+          <th>Qwen4-35B-A3B 改动</th>
+          <th>核心收益（官方报告）</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td><strong>1. QSA 稀疏注意力</strong><br>（<a class="link" href="#p4" >§5</a>）</td>
+          <td>每 4 层 1 层稠密 Full Attention（<code>O(n²)</code>）</td>
+          <td>替换为<strong>压缩微块索引 + 稀疏主注意力</strong></td>
+          <td>1M prefill <strong>7.6×</strong>、decode <strong>4.9×</strong>；NVFP4 1M KV ~8 GiB；RULER 90.08 → <strong>93.00</strong></td>
+      </tr>
+      <tr>
+          <td><strong>2. 四路门控残差</strong><br>（<a class="link" href="#p2-2" >§3.2</a>）</td>
+          <td>单路残差相加</td>
+          <td>拓宽为 <strong>4 路残差</strong>：<code>H_mix</code> 门控读出 + <code>H_combine</code> 延迟写回，去掉 <code>H_res</code></td>
+          <td>25B-A3B 消融 50.91 → <strong>54.66</strong>；涌现「1 长程 + 3 局部」；兼作 GatedNorm 稳训练</td>
+      </tr>
+      <tr>
+          <td><strong>3. 外挂 N-gram 查表</strong><br>（<a class="link" href="#p1-4" >§2.4</a>）</td>
+          <td>无，容量全在主干参数内</td>
+          <td>第 2 层入口外挂 ~20.5B 哈希表，变换后注入 4 路残差</td>
+          <td>不增 FLOPs；表常驻主机内存，与第 1 层异步预取；消融 45.44 → <strong>47.94</strong></td>
+      </tr>
+      <tr>
+          <td><strong>4. Muon + 新 Scaling Law</strong></td>
+          <td>全参数 AdamW + batch-size warmup</td>
+          <td>2D 线性权重改用 <strong>Muon</strong>，Embedding / LM Head / Router / GR 仍用 AdamW</td>
+          <td>免 batch-size warmup；4× 最优 LR 压测 spike <strong>183 → 0</strong></td>
+      </tr>
+      <tr>
+          <td><strong>5. GDN 输出门改 Sigmoid</strong></td>
+          <td>SiLU（<code>swish</code>）输出门</td>
+          <td>改为有界 <strong>Sigmoid</strong> 门控；融合算子换用自研 <strong>FlashQLA</strong></td>
+          <td>效果一致提升；FlashQLA 较 FLA Triton 前向 <strong>2–3×</strong>、反向约 <strong>2×</strong></td>
+      </tr>
+      <tr>
+          <td><strong>6. MTP 复用 QSA 索引</strong></td>
+          <td>1 层 MTP，无稀疏索引可复用</td>
+          <td>MTP-3 第 2、3 步复用第 1 步选出的 QSA 块号</td>
+          <td>省去重复选块，平均接受长度 4.06 → <strong>4.07</strong>（几乎无损）</td>
+      </tr>
+  </tbody>
+</table></div>
+<h2 id="p1">二、入口与 N-gram Embedding
+</h2><h3 id="p1-5">2.1 设计意义与语义理解
+</h3><p><a class="link" href="https://github.com/QwenLM/Qwen4/blob/a2d8b7b6ebc9500b13725877f2cefacae5e72e25/tech_report.pdf"  target="_blank" rel="noopener"
+    >技术报告 §2.3</a> 这样描述查表依据：</p>
+
+    <blockquote>
+        <p>conditioning memory retrieval on local context rather than token identity alone</p>
+
+    </blockquote>
+<p>同一个 token 出现在不同短语里，可能查到不同的记忆。</p>
+<ul>
+<li><strong>容量与算力</strong>。把静态记忆放在主干参数之外，扩大容量只需增加少量计算。</li>
+<li><strong>放在哪一层</strong>。在相同参数预算下，多层注入没有稳定的额外收益。放在第 2 层，第 1 层计算时就能从主机内存预取数据。</li>
+<li><strong>词表大小</strong>。扩大 N-gram 词表会持续降低预训练损失，但下游任务的准确率逐渐饱和。</li>
+</ul>
+<h3 id="p1-2">2.2 步骤 1 · 输入前端
+</h3><p>请求先经 Chat renderer 转成 <code>token_ids [T]</code>。</p>
+<p>为了让 <button type="button" class="k-link" data-node="ple_lookup">N-gram Embedding</button> 按局部短语查表，前端还会带上每个位置的前 2 个历史 token，拼出 2-gram 和 3-gram。序列开头或跨句边界缺少前文时，统一用 EOS 填充，防止把上一句的结尾混进来。</p>
+<h3 id="p1-3">2.3 步骤 2 · Token Embedding 复制 4 路
+</h3><p>token id 经词表映射为 <code>[T, 2048]</code>，然后在入口处<strong>复制成 4 份</strong>，得到 <code>[T, 4, 2048]</code>。</p>
+<figure>
+<div class="att-scroll">
+<svg class="attention-svg" viewBox="0 0 760 198" style="max-width:760px;width:100%;height:auto;display:block;margin:4px auto;" role="img">
+<defs>
+<marker id="embArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+<path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b" />
+</marker>
+<marker id="embArrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+<path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0d9488" />
+</marker>
+</defs>
+<!-- Input: single embedding -->
+<rect class="n-slate" x="18" y="69" width="128" height="60" rx="9" stroke-width="1.6" />
+<text class="svg-title" x="82" y="95" text-anchor="middle" style="font-size:13px;">Token Emb</text>
+<text class="svg-sub" x="82" y="114" text-anchor="middle" style="font-family:var(--mono);font-size:10.5px;">[T, 2048]</text>
+<!-- Split connector: 1 -> 4 -->
+<path d="M 146 99 H 184" fill="none" stroke="#64748b" stroke-width="1.6" />
+<circle cx="184" cy="99" r="3" fill="#64748b" />
+<text class="svg-sub" x="184" y="20" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--muted);">×4</text>
+<path d="M 184 99 V 38 H 222" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#embArr)" />
+<path d="M 184 99 V 78 H 222" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#embArr)" />
+<path d="M 184 99 V 118 H 222" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#embArr)" />
+<path d="M 184 99 V 158 H 222" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#embArr)" />
+<!-- 4 identical copies at entry -->
+<rect class="n-indigo" x="226" y="24" width="110" height="28" rx="6" stroke-width="1.4" />
+<text class="svg-sub" x="281" y="42" text-anchor="middle" style="font-family:var(--mono);font-size:10.5px;font-weight:700;fill:var(--indigo);">流 0</text>
+<rect class="n-indigo" x="226" y="64" width="110" height="28" rx="6" stroke-width="1.4" />
+<text class="svg-sub" x="281" y="82" text-anchor="middle" style="font-family:var(--mono);font-size:10.5px;font-weight:700;fill:var(--indigo);">流 1</text>
+<rect class="n-indigo" x="226" y="104" width="110" height="28" rx="6" stroke-width="1.4" />
+<text class="svg-sub" x="281" y="122" text-anchor="middle" style="font-family:var(--mono);font-size:10.5px;font-weight:700;fill:var(--indigo);">流 2</text>
+<rect class="n-indigo" x="226" y="144" width="110" height="28" rx="6" stroke-width="1.4" />
+<text class="svg-sub" x="281" y="162" text-anchor="middle" style="font-family:var(--mono);font-size:10.5px;font-weight:700;fill:var(--indigo);">流 3</text>
+<!-- Layer 0..39 box -->
+<rect x="376" y="16" width="154" height="164" rx="10" fill="rgba(100,116,139,0.06)" stroke="var(--bdr-strong)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text class="svg-title" x="453" y="94" text-anchor="middle" style="font-size:12.5px;fill:var(--ink-2);">Layer 0–39</text>
+<text class="svg-sub" x="453" y="114" text-anchor="middle" style="font-size:10px;fill:var(--muted);">Gated Residual</text>
+<path d="M 336 38 H 374" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#embArr)" />
+<path d="M 336 78 H 374" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#embArr)" />
+<path d="M 336 118 H 374" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#embArr)" />
+<path d="M 336 158 H 374" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#embArr)" />
+<!-- Diverged outputs -->
+<path d="M 530 38 H 566" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#embArrTeal)" />
+<path d="M 530 78 H 566" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#embArr)" />
+<path d="M 530 118 H 566" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#embArr)" />
+<path d="M 530 158 H 566" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#embArr)" />
+<rect class="n-teal" x="570" y="24" width="166" height="28" rx="6" stroke-width="1.6" />
+<text class="svg-sub" x="653" y="42" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:var(--teal);">长程通路</text>
+<rect class="n-slate" x="570" y="64" width="166" height="28" rx="6" stroke-width="1.3" />
+<text class="svg-sub" x="653" y="82" text-anchor="middle" style="font-size:10.5px;fill:var(--ink-2);">局部通路</text>
+<rect class="n-slate" x="570" y="104" width="166" height="28" rx="6" stroke-width="1.3" />
+<text class="svg-sub" x="653" y="122" text-anchor="middle" style="font-size:10.5px;fill:var(--ink-2);">局部通路</text>
+<rect class="n-slate" x="570" y="144" width="166" height="28" rx="6" stroke-width="1.3" />
+<text class="svg-sub" x="653" y="162" text-anchor="middle" style="font-size:10.5px;fill:var(--ink-2);">局部通路</text>
+</svg>
+</div>
+</figure>
+<p>四路残差起初完全相同。每层的门控会分别调节写入量，训练后便出现了<a class="link" href="https://github.com/QwenLM/Qwen4/blob/a2d8b7b6ebc9500b13725877f2cefacae5e72e25/tech_report.pdf"  target="_blank" rel="noopener"
+    >技术报告 §2.2</a> 描述的分工。<strong>一路较少被改写</strong>，把早期信息送到深层。<strong>另外三路更新更频繁</strong>，主要保留局部信息。</p>
+<h3 id="p1-4">2.4 N-gram Embedding
+</h3><p>N-gram Embedding 是一块<strong>按局部短语寻址的只读记忆</strong>：每个 token 凭 2-gram / 3-gram 查出 16 行拼成记忆向量，经门控和短卷积后注入 4 路残差。</p>
+<figure>
+<div data-diagram="ngram-hash"></div>
+</figure>
+<p><strong>2.4.1 用三个 token 算一遍</strong></p>
+<p>假设当前位置和前两个位置的 token ID 分别为 <code>100</code>、<code>99</code>、<code>98</code>。用 <code>5</code>、<code>7</code>、<code>11</code> 作示例乘子，下面的 <code>^</code> 表示按位异或。</p>
+<figure>
+<div data-diagram="ngram-example"></div>
+</figure>
+<p>两组结果各对 8 个不同的素数取模，得到 16 个行号。每行取出 128 维，拼起来就是一个 <strong>2048 维</strong>的记忆向量。</p>
+<p><strong>2.4.2 PLE 在哪一步执行？</strong></p>
+<p>配置项 <code>ple_layer_ids=[2]</code> 从 1 开始计数，对应代码里的 Layer 1。PLE 只在这一层的入口执行一次，接下来才是 GDN。</p>
+<figure>
+<div data-diagram="ple-flow"></div>
+</figure>
+<ol>
+<li><button type="button" class="k-link" data-concept="ple_kv_proj">kv_proj</button>：把查出的记忆向量投影成 4 路各自的 <code>key</code> 和 1 份 4 路共享的 <code>value</code>。</li>
+<li><button type="button" class="k-link" data-concept="ple_gate">ple_gate</button>：每路用自己的 <code>key</code> 与对应残差做点积并过门控，得到 4 个缩放系数，再分别乘以共享 <code>value</code>。</li>
+<li><button type="button" class="k-link" data-concept="ple_grouped_norm">分组归一化</button>：对 <code>key</code>、4 路残差和门控输出按路各自做 RMSNorm，互不干扰。</li>
+<li><button type="button" class="k-link" data-concept="ple_short_conv">膨胀 ShortConv</button>：对归一化后的门控输出做因果膨胀卷积（看 t、t-3、t-6、t-9）并过 <button type="button" class="k-link" data-concept="silu">silu</button>，与门控输出一起加回 4 路残差；随后照常进入本层的 GDN 与 MoE。</li>
+</ol>
+<p><strong>2.4.3 为什么选第 2 层？</strong></p>
+<p>报告在 25B-A3B 上的层位消融显示：放第 2 层得分最高，且恰好能把主机内存预取藏在第 1 层计算背后。</p>
+<div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>配置</th>
+          <th>25B-A3B 九项均分</th>
+          <th>说明</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>无 N-gram</td>
+          <td>45.44</td>
+          <td>基线</td>
+      </tr>
+      <tr>
+          <td>放第 1 层</td>
+          <td>47.30</td>
+          <td>无法与前层计算重叠</td>
+      </tr>
+      <tr>
+          <td><strong>放第 2 层</strong></td>
+          <td><strong>47.94</strong></td>
+          <td>得分最高，且预取可与第 1 层并行</td>
+      </tr>
+      <tr>
+          <td>第 2 + 第 25 层</td>
+          <td>47.75</td>
+          <td>多层叠加无稳定额外收益</td>
+      </tr>
+  </tbody>
+</table></div>
+<h2 id="p2">三、10 ×（3 GDN + 1 QSA）循环骨架
+</h2><p>主干由 40 个 <code>Qwen4ExpDecoderLayer</code> 串联而成，编号从 0 到 39。每组的前三层用 GDN，第四层用 QSA，重复 10 组。每层的注意力之后都接一个 Sparse MoE 模块。</p>
+<h3 id="p2-1">3.1 40 层排布
+</h3><figure>
+<svg id="layerGrid40Svg" viewBox="0 0 980 725"></svg>
+</figure>
+<h3 id="p2-2">3.2 单层内部数据流
+</h3><p>每一层都围绕 <strong>4 路残差 <code>[T, 4, 2048]</code></strong> 做两轮「<strong>写回 <code>H_combine</code> → 读出 <code>H_mix</code> → 子层计算</strong>」。在 vLLM 里，相邻的 <code>H_combine + H_mix</code> 合并为图中的 <code>attn_hc</code> 与 <code>mlp_hc</code>。</p>
+<figure>
+<div data-diagram="layer-gdn"></div>
+</figure>
+<figure>
+<div data-diagram="layer-qsa"></div>
+</figure>
+<h3 id="p2-3">3.3 延迟写回（Delayed Combine）
+</h3><p>普通残差网络会在每个子层结束时立刻加回主干。Qwen4 把写回推迟到下一个 <code>GatedResidual</code> 入口，与输入 RMSNorm 融合成单个 kernel（<code>hc_combine_norm</code>），省掉一次 <code>[T, 8192]</code> 的中间显存读写。</p>
+<figure>
+<div data-diagram="delayed-combine"></div>
+</figure>
+<h3 id="p2-4">3.4 四路残差分化：1 长程 + 3 局部
+</h3><p>4 路残差在架构和初始化上完全对称，并未人为区分主干或旁路。但技术报告（§2.2）在多个 checkpoint 上都稳定观察到同一种分化：</p>
+<ul>
+<li><strong>1 条长程通路</strong>：典型跨越约 11 层，在浅层写入后很少被改写，直接把早期特征送到深层 QSA 注意力。</li>
+<li><strong>3 条局部通路</strong>：典型跨越 3–4 层，负责附近层的高频更新。</li>
+</ul>
+<p>虽然写入系数 <code>s = 2σ((xn · W_inj) / 4)</code> 随每个 token 动态计算，但决定它的权重 <code>W_inj</code> 在训练后固定：</p>
+<ul>
+<li>只要梯度发现「保住浅层信息」能降 loss，就会把后续层对应某一列的权重推向负值，使该路写入系数稳定接近 <code>0</code>；</li>
+<li>另外 3 列保持动态开合，持续写入局部特征；</li>
+<li>读出端 <code>W_up</code> 则在深层（尤其是 QSA 层）打开长程通路的门控，取回早期特征。</li>
+</ul>
+<h2 id="p3">四、GDN 线性注意力
+</h2><p>第 <code>4k+0、4k+1、4k+2</code> 层使用 Gated DeltaNet（GDN），共 30 层。它为每条序列维护 32 个固定大小的 <code>128×128</code> 状态矩阵。</p>
+<p>头结构采用 <button class="k-link" data-concept="gdn_qkv">GVA（分组值注意力）</button>：Q、K 各 16 个头，V 有 32 个头。每组两个 V 头共用一套 Q/K 检索线索，但各自计算门控、维护自己的状态矩阵。</p>
+<p>可以把 GDN 理解成一块<strong>可覆写的动态工作记忆</strong>：</p>
+<ul>
+<li><strong>遗忘门（Gated · <code>α_t</code>）</strong>：按内容衰减不再相关的旧语境、腾出容量，同时让核心前提长期留存；</li>
+<li><strong>Delta 写入（Delta · <code>β_t</code>）</strong>：先用 <code>k_t</code> 读出旧预测，再把新旧差值 <code>v_t − k_t S̃</code> 按比例覆盖写回，能原地更新并自动去重；</li>
+<li><strong>边界</strong>：有限状态很难逐字还原几十万 token 前的原话，精确长程检索交给 <a class="link" href="#p4" >QSA</a>。</li>
+</ul>
+<h3 id="p3-1">4.1 批量数据流与状态递推
+</h3><p><code>H_mix</code> 输出 <code>block_input [T, 2048]</code>（T 为本批 token 总数，可来自多条序列）。线性投影并行处理全部 T 行，短卷积与状态递推则各自沿单条序列的时间顺序执行。</p>
+<figure>
+<div class="att-scroll" id="gdn-overview"></div>
+</figure>
+<ul>
+<li><strong>批量与单步</strong>　Prefill 按块并行，decode 每条序列通常推进 1 个 token；整层输出 <code>attn_out [T, 2048]</code>。</li>
+<li><strong>写入</strong>　<button class="k-link" data-concept="gdn_forget_gate">遗忘门 α_t</button> 衰减旧状态得 <code>S̃</code>，再由 <button class="k-link" data-concept="gdn_delta">Delta 规则</button>按<button class="k-link" data-concept="gdn_write_gate">写入门 β_t</button>把差值外积写回。</li>
+<li><strong>读取</strong>　用 <code>q_t</code> 从新状态读出结果，32 个头经<button class="k-link" data-concept="gdn_output_gate">输出门 G</button>与投影得到 <code>attn_out</code>，交给 MoE 前的 <button class="k-link" data-concept="mlp_hc">H_combine</button>。</li>
+</ul>
+<section class="gdn-sequence">
+<h3 id="p3-2">4.2 序列与状态缓存
+</h3><p>假设「我爱读书」每个字对应一个 token，x₁ 到 x₄ 是它们在本层的输入向量。同一个头从全零的 S₀ 开始，每次写回的新状态既用于当前查询，也传给下一个 token。</p>
+<div class="gs-switch" role="group" aria-label="序列视图">
+<button type="button" class="sc-btn" aria-controls="gs-overview" aria-pressed="true">完整流程图</button>
+<button type="button" class="sc-btn" aria-controls="gs-demo" aria-pressed="false">逐 token 演示</button>
+</div>
+<figure id="gs-overview">
+<div class="att-scroll" id="gdn-sequence">
+<div data-diagram="gdn-sequence"></div>
+</div>
+</figure>
+<div id="gs-demo" hidden>
+<div class="gs-tools">
+<div role="group" aria-label="同组的 V 头">
+<button class="sc-btn" data-head="0">V 头 A</button>
+<button class="sc-btn" data-head="1">V 头 B</button>
+</div>
+<div>
+<button class="sc-btn" data-step="-1">← 上一个</button>
+<button class="sc-btn" data-step="1">下一个 →</button>
+</div>
+</div>
+<div class="gs-tokens" role="group" aria-label="选择 token"></div>
+<div class="gs-result" aria-live="polite"></div>
+</div>
+</section>
+<h3 id="p3-3">4.3 为什么不存 KV：固定状态 vs KV Cache
+</h3><div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>维度</th>
+          <th>GDN（30 层）</th>
+          <th>常规 / 稀疏注意力（10 层 QSA）</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>每层状态</td>
+          <td>每层每序列 <code>S_t [32, 128, 128]</code>，另存短卷积窗口</td>
+          <td>随上下文长度增长的 KV Cache</td>
+      </tr>
+      <tr>
+          <td>Decode 访存</td>
+          <td><strong>O(1)</strong>，与序列长度无关</td>
+          <td>随 Top-K / 长度读取选中的 KV 块</td>
+      </tr>
+      <tr>
+          <td>擅长能力</td>
+          <td>高效压缩局部与中程上下文、流式状态更新</td>
+          <td>精确 token 级长程检索（配合 RoPE 防死循环）</td>
+      </tr>
+  </tbody>
+</table></div>
+<p>技术报告指出：如果全靠有限状态记忆，难以精确完成长距离的逐 token 检索；因此每 4 层保留 1 层带 <strong>RoPE</strong> 的全局/稀疏注意力（去掉 RoPE 的 NoPE 变体在后训练后明显更容易死循环）。</p>
+<h2 id="p4">五、QSA 稀疏注意力
+</h2><p>第 <code>4k+3</code> 层使用 Qwen Sparse Attention（QSA），共 10 层。与 30 层 GDN 分工：GDN 持续压缩当前语境，QSA 像<strong>精确档案库</strong>，负责从长历史中按需找回原词和符号。</p>
+<p>它分两步完成长程检索：</p>
+<ul>
+<li><strong>微块粗筛（Compress &amp; Index）</strong>：每 4 个历史 token 均值压缩成一个微块，轻量索引器快速挑出最相关的 <strong>Top-512 块</strong>（至多 2048 个 token，另保留末尾未满 4 个的尾块），避免无关长文稀释注意力。</li>
+<li><strong>稀疏精算（Sparse Attend）</strong>：主注意力只对选中的位置做精确 <code>QKᵀ → softmax → V</code>，并配合 Partial RoPE 锚定相对位置、减少长解码复读。</li>
+</ul>
+<h3 id="p4-1">5.1 总体流程：压缩索引器与稀疏主注意力
+</h3><p>索引器、主注意力和输出门共用同一份 <code>block_input [T, 2048]</code>。每个查询位置独立选出自己的可见位置列表（即<button class="k-link" data-concept="qsa_index_s">下标矩阵 <code>S [T, M]</code></button> 的第 i 行），只读取这些位置的 K、V。</p>
+<figure>
+<div class="att-scroll" id="qsa-overview"></div>
+</figure>
+<ul>
+<li><strong>索引选块</strong>　轻量索引器（MQA 4Q/1K，128 维）对所有完整微块<button class="k-link" data-concept="qsa_idx_score">打分</button>取 Top-512，<button class="k-link" data-concept="qsa_idx_topk">展开块号</button>并拼上尾块得到最终读取位置。</li>
+<li><strong>共享槽位 <code>topk_indices_buffer [T, 512]</code></strong>　预分配的固定缓冲区（<button class="k-link" data-concept="qsa_topk_buffer">详情</button>）。10 个 QSA 层各自选块、依次覆写，用来固定显存地址以兼容 CUDA Graph；MTP 开启共享时则跨步复用。</li>
+<li><strong>稀疏主注意力与输出</strong>　按 <code>S_i</code> 取出 256 维 K/V 做精确注意力，16 个头经<button class="k-link" data-concept="qsa_out">输出门与投影</button>得到 <code>attn_out</code>，送入 <button class="k-link" data-concept="mlp_hc">H_combine</button>。</li>
+</ul>
+<h3 id="p4-2">5.2 混合精度缓存与 1M 显存预算
+</h3><div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>项目</th>
+          <th>官方 vLLM recipe 配置</th>
+          <th>说明</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>主 KV Cache（10 层）</td>
+          <td><code>nvfp4</code>（另支持 <code>bf16</code> / <code>fp8</code>）</td>
+          <td>1M 上下文约 <strong>8 GiB</strong></td>
+      </tr>
+      <tr>
+          <td>索引器缓存</td>
+          <td><code>fp8</code>（默认 <code>bf16</code>）</td>
+          <td>与主 KV 分离精度；每 4 个 token 存 1 份压缩键，占比极小</td>
+      </tr>
+      <tr>
+          <td>1M kernel 加速</td>
+          <td>FlashInfer / 融合 QSA</td>
+          <td>prefill <strong>7.6×</strong>、decode <strong>4.9×</strong>（技术报告口径）</td>
+      </tr>
+  </tbody>
+</table></div>
+<h3 id="p4-3">5.3 两阶段训练
+</h3><p>QSA 在 CPT（256K 序列）阶段通过两步从全注意力平滑切换过来，最终 LM loss 差距仅约 <code>10⁻⁴</code>（技术报告 Fig. 4）：</p>
+<div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>阶段</th>
+          <th>训练对象</th>
+          <th>步数 / 数据量</th>
+          <th>学习率与损失</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Stage 1 · 稠密蒸馏</td>
+          <td>仅训练 indexer</td>
+          <td>1,000 步 × 8×256K（≈2B tokens）</td>
+          <td><code>1×10⁻³</code>；MaxPool 对齐教师注意力分布，最小化全块 KL</td>
+      </tr>
+      <tr>
+          <td>Stage 2 · 稀疏训练</td>
+          <td>backbone + indexer 联合</td>
+          <td>8,000 步 × 96×256K（≈200B tokens）</td>
+          <td><code>2.5×10⁻⁵</code>；仅在选中的 Top-K_B 块内重归一化计算 KL</td>
+      </tr>
+  </tbody>
+</table></div>
+<section class="output-stage">
+<h2 id="p5">六、最终混合器、LM Head 与 MTP
+</h2><p>假设输入以 token B 结束。主模型用 B 所在位置的表示预测下一枚 token。启用多 token 预测（Multi-Token Prediction，MTP）后，草稿模型还会接过这个新 token 和主模型保留的四路状态，继续预测后面的候选。</p>
+<section class="final-mix">
+<h3 id="p5-1">6.1 最终混合器的两路输出
+</h3><p>沿着<a class="link" href="#p2-3" >第 3.3 节的延迟写回</a>走到 Layer 39，最后一个 MoE 的输出还没加回残差。前面各层由下一层的 <code>attn_hc</code> 接手，这里由最终混合器调用 <code>combine_and_mix</code>，一次完成写回与读出。</p>
+<figure>
+<div class="att-scroll"><div data-diagram="output"></div></div>
+</figure>
+<p>对每个位置，<code>H_combine</code> 计算 <code>H′ = H + inj_mlp × mlp_out</code>。其中 <code>[4×1] × [1×2048]</code> 得到四行增量。写回后的 <code>H′</code> 同时有两个用途。</p>
+<ul>
+<li><strong>读出给 LM Head</strong>　<code>H_mix</code> 将四路状态归一化并按门控权重混合，得到单路 <code>sample_hidden_states [T, 2048]</code>。</li>
+<li><strong>保留给 MTP</strong>　<code>multi_hidden [T, 4, 2048]</code> 保留每一路的信息。启用草稿缓冲区时，vLLM 将其按 <code>[T, 8192]</code> 写入 <code>_mtp_hidden_buffer</code>。</li>
+</ul>
+</section>
+<h3 id="p5-2">6.2 LM Head 与下一枚 token
+</h3><p>LM Head 给词表中的每个 token 打分。设本轮需要预测的行数为 P，从单路表示中取出这些行，得到 <code>X [P, 2048]</code>。例如，单条提示词预填充结束时，只需用最后一行预测下一枚 token。</p>
+<p><code>logits = X × W_lmᵀ</code>，即 <code>[P, 2048] × [2048, 248320] → [P, 248320]</code>。每行包含填充后词表的 248,320 个分数。贪心解码选得分最高的有效 token，随机采样则按温度、Top-P 等设置调整分布后抽取。</p>
+<p>假设这次选中了 C。普通解码接下来把 C 送回主模型。启用 MTP 时，草稿模型可以先用 C 的 embedding 和预测出 C 的那一行四路状态，尝试起草 D。</p>
+<h3 id="p5-3">6.3 MTP-3 起草
+</h3><p>Qwen4-35B-A3B 配有 <strong>1 层 MTP</strong>（约 2B 参数，由 <button type="button" class="k-link" data-concept="qsa_core_attn">QSA</button> + <button type="button" class="k-link" data-concept="moe_block">MoE</button> 组成）。MTP-3 连续调用这同一层三次，依次起草后续候选：</p>
+<ul>
+<li><strong>入口融合</strong>：采用 <button type="button" class="k-link" data-concept="mtp_fc_fusion"><code>residual_linear_shared</code></button> 而非常规 <code>concat(2H)</code> 压缩——token embedding 与 4 路状态经 <button type="button" class="k-link" data-concept="hc_rmsnorm"><code>RMSNorm</code></button> 后分别投影，再把 embedding 广播加到 4 路残差上，保留 4 路分化。</li>
+<li><strong>末尾双路输出</strong>：最终混合器经<button type="button" class="k-link" data-concept="delayed_combine_tuple">写回</button>与<button type="button" class="k-link" data-concept="hc_mix">读出</button>，一次产出单路隐藏态（经共享 LM Head <button type="button" class="k-link" data-concept="sampling">采样</button>候选 token）和 4 路状态（接力传给下一步）。</li>
+</ul>
+<figure id="mtp-arch">
+<div class="att-scroll"><div data-diagram="mtp-step"></div></div>
+</figure>
+<p><strong>跨步复用 QSA 索引</strong>：开启索引共享后，只有第 1 步执行<button type="button" class="k-link" data-concept="qsa_idx_score">索引打分</button>和 <button type="button" class="k-link" data-concept="qsa_topk_select">Top-512 选块</button>，把结果写入 <button type="button" class="k-link" data-concept="qsa_topk_buffer"><code>topk_indices_buffer</code></button>。</p>
+<p>第 2、3 步直接跳过索引器、复用第 1 步的块号（在 GPU 端更新位置元数据即可留在 CUDA Graph 内），但仍按新位置<button type="button" class="k-link" data-concept="qsa_expand_blocks">展开块号</button>并<button type="button" class="k-link" data-concept="qsa_gather_kv">读取主 KV</button>重算稀疏注意力。技术报告 Table 4 显示，4 步投机解码下平均接受长度由 <strong>4.06</strong> 变为 <strong>4.07</strong>，几乎无损。</p>
+<figure id="mtp-rollout">
+<div class="att-scroll"><div data-diagram="mtp-rollout"></div></div>
+</figure>
+<div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>起草步</th>
+          <th>输入 token</th>
+          <th>四路状态来源</th>
+          <th>QSA 选块共享开启时</th>
+          <th>候选</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>1</td>
+          <td>C</td>
+          <td>主模型最终混合器</td>
+          <td>计算并保存块号</td>
+          <td>D</td>
+      </tr>
+      <tr>
+          <td>2</td>
+          <td>D</td>
+          <td>第 1 步草稿层</td>
+          <td>复用第 1 步块号</td>
+          <td>E</td>
+      </tr>
+      <tr>
+          <td>3</td>
+          <td>E</td>
+          <td>第 2 步草稿层</td>
+          <td>复用第 1 步块号</td>
+          <td>F</td>
+      </tr>
+  </tbody>
+</table></div>
+</section>
+<h2 id="a2">附录 B · 源码与依据索引
+</h2><h3 id="a2-docs">B.1 技术报告与公开资料
+</h3><p><strong>Qwen4 技术报告</strong>（<a class="link" href="https://github.com/QwenLM/Qwen4/blob/a2d8b7b6ebc9500b13725877f2cefacae5e72e25/tech_report.pdf"  target="_blank" rel="noopener"
+    >tech_report.pdf @a2d8b7b</a>）</p>
+<div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>报告章节</th>
+          <th>对应正文</th>
+          <th>核心依据与图表</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>§1 Introduction（Fig. 1）</td>
+          <td><a class="link" href="#map" >总览</a>、<a class="link" href="#p6" >§1</a></td>
+          <td>3:1 GDN + QSA 交替骨架、4 路门控残差与 N-gram 整体架构</td>
+      </tr>
+      <tr>
+          <td>§2.1.1 GDN Hybrid Architecture（Fig. 2、Table 1）</td>
+          <td><a class="link" href="#p6" >§1</a>、<a class="link" href="#p3" >§4</a></td>
+          <td>GVA 分组、GDN 输出门改 Sigmoid、FlashQLA 算子加速、Partial RoPE 与 NoPE 防死循环对比</td>
+      </tr>
+      <tr>
+          <td>§2.1.2 Qwen Sparse Attention（Fig. 3–6、Table 2–4）</td>
+          <td><a class="link" href="#p6" >§1</a>、<a class="link" href="#p4" >§5</a>、<a class="link" href="#p5-3" >§6.3</a></td>
+          <td>压缩微块（<code>r=4</code>）索引 + Top-512 稀疏主注意力、两阶段训练（Fig. 4）、RULER 512K–1M 精度（Table 3）、1M kernel 延迟（Fig. 6）、MTP 复用索引接受长度（Table 4）</td>
+      </tr>
+      <tr>
+          <td>§2.2 Residual（Table 5–6、Fig. 7）</td>
+          <td><a class="link" href="#p6" >§1</a>、<a class="link" href="#p1-3" >§2.3</a>、<a class="link" href="#p2-2" >§3.2–3.4</a></td>
+          <td>4 路 Gated Residual、<code>H_mix</code> / <code>H_combine</code> 公式、25B-A3B 消融（50.91 → 54.66）、1 长程 + 3 局部通路涌现</td>
+      </tr>
+      <tr>
+          <td>§2.3 N-gram Embedding（§2.3.1–2.3.2、Table 7–9）</td>
+          <td><a class="link" href="#p6" >§1</a>、<a class="link" href="#p1-5" >§2.1</a>、<a class="link" href="#p1-4" >§2.4</a></td>
+          <td>局部上下文查表动机、层位消融（Table 7：45.44 → 47.94，放第 2 层重叠搬运）、词表规模缩放（Table 8–9）</td>
+      </tr>
+      <tr>
+          <td>§3.1–§3.3 Optimization（Fig. 8–12、Table 10）</td>
+          <td><a class="link" href="#p6" >§1</a></td>
+          <td>Muon 优化器与 8 步 Newton–Schulz（§3.1）、新 Scaling Law 与免 batch-size warmup（§3.2）、4× 最优 LR 稳定性压测与 GatedNorm（§3.3）</td>
+      </tr>
+  </tbody>
+</table></div>
+<p><strong>模型配置、公告与外部文献</strong></p>
+<ul>
+<li><strong>模型仓库与配置</strong>：<a class="link" href="https://huggingface.co/Qwen/Qwen4-35B-A3B"  target="_blank" rel="noopener"
+    >Qwen/Qwen4-35B-A3B 模型卡</a>、<a class="link" href="https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json"  target="_blank" rel="noopener"
+    >config.json</a>及 <a class="link" href="https://github.com/QwenLM/Qwen4"  target="_blank" rel="noopener"
+    >QwenLM/Qwen4 官方仓库</a></li>
+<li><strong>vLLM 公告与演进 PR</strong>：<a class="link" href="https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b"  target="_blank" rel="noopener"
+    >vLLM Qwen4-35B-A3B 首日公告</a>；跨代关键 PR 如 <code>#24526</code>、<code>#34110</code>、<code>#53896</code>、<code>#58449</code>、<code>#71659</code>、<code>#74707</code> 等</li>
+<li><strong>GDN 原论文</strong>：<a class="link" href="https://arxiv.org/abs/2412.06464v1"  target="_blank" rel="noopener"
+    >Gated Delta Networks（arXiv:2412.06464v1）</a></li>
+</ul>
+<h3 id="a2-vllm">B.2 vLLM 源码索引
+</h3><p>基于 vLLM <a class="link" href="https://github.com/vllm-project/vllm/commit/702659c9617aef2118d64fee485463db32361b70"  target="_blank" rel="noopener"
+    ><code>commit 702659c961</code></a>。下表未标路径前缀的文件均位于 <a class="link" href="https://github.com/vllm-project/vllm/tree/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia"  target="_blank" rel="noopener"
+    ><code>vllm/models/qwen4_exp/nvidia/</code></a>，按正文前向顺序排列。</p>
+<div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>对应正文</th>
+          <th>文件</th>
+          <th>关键行号</th>
+          <th>对应内容</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td><a class="link" href="#p1-2" >§2.2</a>、<a class="link" href="#p5-3" >§6.3</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model_state.py"  target="_blank" rel="noopener"
+    >model_state.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model_state.py#L41"  target="_blank" rel="noopener"
+    >L41</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model_state.py#L71-L97"  target="_blank" rel="noopener"
+    >L71-97</a></td>
+          <td>N-gram 上下文长度、<code>_prepare_ngram_context</code> 前文拼接与投机拒绝后前文恢复</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p1-3" >§2.3–2.4</a>、<a class="link" href="#p2-3" >§3.3</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model.py"  target="_blank" rel="noopener"
+    >model.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model.py#L633-L690"  target="_blank" rel="noopener"
+    >L633-690</a></td>
+          <td><code>Qwen4ExpModel.forward</code> 入口 4 路复制（<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model.py#L653"  target="_blank" rel="noopener"
+    ><code>L653</code></a>）、PLE 异步预取与延迟写回三元组透传主循环</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p1-4" >§2.4</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ngram_embedding.py"  target="_blank" rel="noopener"
+    >ngram_embedding.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ngram_embedding.py#L326-L392"  target="_blank" rel="noopener"
+    >L326-392</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ngram_embedding.py#L544-L670"  target="_blank" rel="noopener"
+    >L544-670</a></td>
+          <td>splitmix64 乘子、16 头素数行数与 offset、<code>compute_ngram_ids</code> 哈希取模及前向/预取</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p1-4" >§2.4</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/host_staged_embedding.py"  target="_blank" rel="noopener"
+    >host_staged_embedding.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/host_staged_embedding.py#L24-L169"  target="_blank" rel="noopener"
+    >L24-169</a></td>
+          <td>N-gram 词表常驻主机 pinned 内存、行搬运与异步预取实现</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p1-4" >§2.4</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ple_layer.py"  target="_blank" rel="noopener"
+    >ple_layer.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ple_layer.py#L92-L145"  target="_blank" rel="noopener"
+    >L92-145</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ple_layer.py#L415-L461"  target="_blank" rel="noopener"
+    >L415-461</a></td>
+          <td><code>Qwen4ExpPLELayer</code> 结构定义（<code>kv_proj</code>、分组 RMSNorm、膨胀 ShortConv <code>k=4, d=3</code>）与前向流程</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p1-4" >§2.4</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/common/ops/ple.py"  target="_blank" rel="noopener"
+    >../common/ops/ple.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/common/ops/ple.py#L185-L280"  target="_blank" rel="noopener"
+    >L185-280</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/common/ops/ple.py#L540-L659"  target="_blank" rel="noopener"
+    >L540-659</a></td>
+          <td>融合 <code>ple_gate</code>（含 <code>norm_key</code> / <code>norm_query</code> / <code>norm_conv</code>）与 <code>ple_conv</code> Triton kernel</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p2" >§3.1–3.2</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model.py"  target="_blank" rel="noopener"
+    >model.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model.py#L177-L257"  target="_blank" rel="noopener"
+    >L177-257</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model.py#L265-L437"  target="_blank" rel="noopener"
+    >L265-437</a></td>
+          <td><code>Qwen4ExpSparseMoeBlock</code>（共享 + 路由专家）与 <code>Qwen4ExpDecoderLayer</code> 单层数据流（GDN/QSA + <code>attn_hc</code> / <code>mlp_hc</code> + MoE）</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p2-2" >§3.2–3.4</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/hyperconnection.py"  target="_blank" rel="noopener"
+    >hyperconnection.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/hyperconnection.py#L64-L130"  target="_blank" rel="noopener"
+    >L64-130</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/hyperconnection.py#L194-L334"  target="_blank" rel="noopener"
+    >L194-334</a></td>
+          <td><code>GatedResidual</code>：低秩读算子 <code>H_mix</code>、写算子 <code>H_combine</code> 与融合接口 <code>combine_and_mix</code></td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p2-3" >§3.3</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/hc.py"  target="_blank" rel="noopener"
+    >ops/hc.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/hc.py#L641-L770"  target="_blank" rel="noopener"
+    >L641-770</a></td>
+          <td>延迟写回与输入 RMSNorm 融合核 <code>hc_combine_norm</code>（含 <code>2σ(·/4)</code> 写回缩放 <a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/hc.py#L696"  target="_blank" rel="noopener"
+    ><code>L696</code></a>）</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p3" >§4</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py"  target="_blank" rel="noopener"
+    >vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py#L1020-L1035"  target="_blank" rel="noopener"
+    >L1020-1035</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py#L1702-L1825"  target="_blank" rel="noopener"
+    >L1702-1825</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py#L2338-L2964"  target="_blank" rel="noopener"
+    >L2338-2964</a></td>
+          <td><code>QwenGatedDeltaNetAttention</code>：GVA 投影、ShortConv、Sigmoid 输出门（<code>RMSNormGated</code>）与 Delta 规则状态递推</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p4-1" >§5.1</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/qsa_indexer.py"  target="_blank" rel="noopener"
+    >qsa_indexer.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/qsa_indexer.py#L31-L62"  target="_blank" rel="noopener"
+    >L31-62</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/qsa_indexer.py#L91-L448"  target="_blank" rel="noopener"
+    >L91-448</a></td>
+          <td><code>QSAIndexer</code>：Partial RoPE（64 维）、<code>r=4</code> 压缩键、MQA 4Q/1K 打分、Top-512 选块与 <code>skip_topk</code> 复用</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p4-1" >§5.1–5.2</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/qsa.py"  target="_blank" rel="noopener"
+    >qsa.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/qsa.py#L419-L660"  target="_blank" rel="noopener"
+    >L419-660</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/qsa.py#L1006-L1166"  target="_blank" rel="noopener"
+    >L1006-1166</a></td>
+          <td><code>Qwen4ExpQSAImpl</code> 与 <code>Qwen4ExpQSAAttention</code>：<code>topk_indices_buffer</code>、KV 写入、稀疏主注意力调度与 Sigmoid 输出门</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p4-1" >§5.1</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/qsa_indexer.py"  target="_blank" rel="noopener"
+    >ops/qsa_indexer.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/qsa_indexer.py#L236-L286"  target="_blank" rel="noopener"
+    >L236-286</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/qsa_indexer.py#L617-L772"  target="_blank" rel="noopener"
+    >L617-772</a></td>
+          <td>块号展开与尾块拼接（<code>qsa_selected_tokens</code>）、Paged Prefill / Decode Top-K 选块核</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p4-1" >§5.1–5.2</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/qsa.py"  target="_blank" rel="noopener"
+    >ops/qsa.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/qsa.py#L713-L850"  target="_blank" rel="noopener"
+    >L713-850</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/qsa.py#L1198-L1308"  target="_blank" rel="noopener"
+    >L1198-1308</a></td>
+          <td>稀疏分页主注意力（<code>qsa_sparse_paged_attention</code>）与 <code>AvgPool(r=4)</code> 微块压缩（<code>qsa_compress_groups_with_ratio</code>）</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p4-2" >§5.2</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/qsa_nvfp4.py"  target="_blank" rel="noopener"
+    >ops/qsa_nvfp4.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/qsa_nvfp4.py#L103-L120"  target="_blank" rel="noopener"
+    >L103-120</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/ops/qsa_nvfp4.py#L376-L567"  target="_blank" rel="noopener"
+    >L376-567</a></td>
+          <td>NVFP4 主 KV 写入（<code>qsa_store_nvfp4_cache</code>）与稀疏注意力核（<code>qsa_nvfp4_paged_attention</code> / PrimTS）</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p5-1" >§6.1–6.2</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model.py"  target="_blank" rel="noopener"
+    >model.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model.py#L725-L756"  target="_blank" rel="noopener"
+    >L725-756</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/model.py#L1029-L1030"  target="_blank" rel="noopener"
+    >L1029-1030</a></td>
+          <td>最终混合器 <code>combine_and_mix</code>（单路送 LM Head、4 路写入 <code>_mtp_hidden_buffer</code>）与 <code>compute_logits</code></td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p5-3" >§6.3</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/mtp.py"  target="_blank" rel="noopener"
+    >mtp.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/mtp.py#L231-L256"  target="_blank" rel="noopener"
+    >L231-256</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/mtp.py#L309-L424"  target="_blank" rel="noopener"
+    >L309-424</a>、<a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/models/qwen4_exp/nvidia/mtp.py#L509-L515"  target="_blank" rel="noopener"
+    >L509-515</a></td>
+          <td><code>residual_linear_shared</code>（<code>fc_embedding</code> / <code>fc_hidden</code>）、<code>index_share_for_mtp_iteration</code> / <code>skip_topk</code>、草稿前向与共享 LM Head</td>
+      </tr>
+      <tr>
+          <td><a class="link" href="#p5-3" >§6.3</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/v1/worker/gpu/spec_decode/rejection_sampler.py"  target="_blank" rel="noopener"
+    >vllm/v1/worker/gpu/spec_decode/rejection_sampler.py</a></td>
+          <td><a class="link" href="https://github.com/vllm-project/vllm/blob/702659c9617aef2118d64fee485463db32361b70/vllm/v1/worker/gpu/spec_decode/rejection_sampler.py#L157-L508"  target="_blank" rel="noopener"
+    >L157-508</a></td>
+          <td><code>RejectionSampler</code>：投机解码草稿验证与拒绝重采样</td>
+      </tr>
+  </tbody>
+</table></div>
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-label="组件与知识点弹窗栈">
+<div class="modal-stack-anchor" id="modalAnchor">
+<div class="stack-stage" id="stackStage"></div>
+</div>
+</div>
+</div>
+<script src="scripts/core/namespace.js"></script>
+<script src="scripts/data/nodes.js"></script>
+<script src="scripts/data/concepts/attention-details.js"></script>
+<script src="scripts/data/concepts/ngram-ple.js"></script>
+<script src="scripts/data/concepts/ops.js"></script>
+<script src="scripts/data/concepts/residual.js"></script>
+<script src="scripts/diagrams/attention-svg.js"></script>
+<script src="scripts/diagrams/matrix-steps.js"></script>
+<script src="scripts/diagrams/gdn-overview.js"></script>
+<script src="scripts/diagrams/qsa-overview.js"></script>
+<script src="scripts/diagrams/layer-grid.js"></script>
+<script src="scripts/diagrams/figures/map-overview.js"></script>
+<script src="scripts/diagrams/figures/ngram-hash.js"></script>
+<script src="scripts/diagrams/figures/ple-flow.js"></script>
+<script src="scripts/diagrams/figures/layer-gdn.js"></script>
+<script src="scripts/diagrams/figures/layer-qsa.js"></script>
+<script src="scripts/diagrams/figures/delayed-combine.js"></script>
+<script src="scripts/diagrams/flows/nodes.js"></script>
+<script src="scripts/diagrams/flows/attention-details.js"></script>
+<script src="scripts/diagrams/flows/operator-svg.js"></script>
+<script src="scripts/diagrams/flows/gdn.js"></script>
+<script src="scripts/diagrams/flows/qsa.js"></script>
+<script src="scripts/diagrams/flows/ngram-ple.js"></script>
+<script src="scripts/diagrams/flows/ops.js"></script>
+<script src="scripts/diagrams/flows/residual.js"></script>
+<script src="scripts/diagrams/figures/gdn-sequence.js"></script>
+<script src="scripts/diagrams/widgets/short-conv.js"></script>
+<script src="scripts/diagrams/widgets/ngram-hash.js"></script>
+<script src="scripts/diagrams/semantics.js"></script>
+<script src="scripts/diagrams/mount.js"></script>
+<script src="scripts/widgets/gdn-sequence.js"></script>
+<script src="scripts/widgets/short-conv.js"></script>
+<script src="scripts/widgets/ngram-hash.js"></script>
+<script src="scripts/widgets/qsa-compression.js"></script>
+<script src="scripts/widgets/qsa-path.js"></script>
+<script src="scripts/popup/stack.js"></script>
+<script src="scripts/diagrams/figures/output.js"></script>
+<script src="scripts/diagrams/figures/mtp-flow.js"></script>
+<script src="scripts/main.js"></script>
+
+</section>
+
+    
+
+    <footer class="article-meta article-footer">
+    
+    <section class="article-tags">
+        
+            <a href="/blog-by-hugo/tags/qwen4/">Qwen4</a>
+        
+            <a href="/blog-by-hugo/tags/llm/">LLM</a>
+        
+            <a href="/blog-by-hugo/tags/transformer/">Transformer</a>
+        
+    </section>
+
+
+    
+    <section class="article-copyright inline-meta">
+        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-copyright" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <path d="M14.5 9a3.5 4 0 1 0 0 6" />
+</svg>
+
+
+
+        <span>CC BY-NC-ND 4.0</span>
+    </section>
+    <section class="article-lastmod inline-meta">
+        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+        <span>
+            最后更新于 Dec 29, 2026 03:42 UTC
+        </span>
+    </section></footer>
+
+
+    
+</article>
+
+    
+    
+
+    
+
+    
+
+
+    
+        
+
+        <script
+    src="https://giscus.app/client.js"
+    data-repo="XingfenD/blog-by-hugo"
+    data-repo-id="R_kgDONtUPdg"
+    data-category="Announcements"
+    data-category-id="DIC_kwDONtUPds4C9w17"
+    data-mapping="pathname"
+    data-strict="0"
+    data-reactions-enabled="1"
+    data-emit-metadata="0"
+    data-input-position="top"
+    data-theme="light"
+    data-lang="zh-CN"
+    data-loading="lazy"
+    crossorigin="anonymous"
+    async
+></script>
+<script>
+    function setGiscusTheme(theme) {
+        let giscus = document.querySelector("iframe.giscus-frame");
+        if (giscus) {
+            giscus.contentWindow.postMessage(
+                {
+                    giscus: {
+                        setConfig: {
+                            theme: theme,
+                        },
+                    },
+                },
+                "https://giscus.app"
+            );
+        }
+    }
+
+    (function () {
+        addEventListener("message", (e) => {
+            if (event.origin !== "https://giscus.app") return;
+            handler();
+        });
+        window.addEventListener("onColorSchemeChange", handler);
+
+        function handler() {
+            if (document.documentElement.dataset.scheme === "light") {
+                setGiscusTheme('light');
+            } else {
+                setGiscusTheme('dark_dimmed');
+            }
+        }
+    })();
+</script>
+
+    
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+            2025 - 
+        
+        2026 星分
+    </section>
+    
+    <section class="powerby">
+        
+            星藏点雪，月隐晦明 <br/>
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+
+    
+
+
+
+<script type="module">
+    import gallery from '\/blog-by-hugo\/ts\/gallery.js';
+
+    const articleContent = document.querySelector('.article-content');
+    const shouldLoad = articleContent && (articleContent.querySelectorAll('figure').length > 0 || articleContent.querySelectorAll('img.gallery-image').length > 0);
+    
+    if (shouldLoad) {
+        gallery(articleContent);
+
+        const PhotoSwipeLightbox = (await import("https:\/\/cdn.jsdelivr.net\/npm\/photoswipe@5.4.4\/dist\/photoswipe-lightbox.esm.min.js")).default;
+        const styleHref = "https:\/\/cdn.jsdelivr.net\/npm\/photoswipe@5.4.4\/dist\/photoswipe.css";
+
+        const styleTag = document.createElement('link');
+        styleTag.rel = 'stylesheet';
+        styleTag.href = styleHref;
+        document.head.appendChild(styleTag);
+
+        const lightbox = new PhotoSwipeLightbox({
+            gallerySelector: '.article-content',
+            childSelector: 'figure a.image-link',
+            pswpModule: () => import("https:\/\/cdn.jsdelivr.net\/npm\/photoswipe@5.4.4\/dist\/photoswipe.esm.min.js")
+        });
+        lightbox.init();
+    }
+</script>
+
+    
+
+    <div id="reading-progress-bar"></div>
+    <button id="back-to-top" aria-label="返回顶部">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5M5 12l7-7 7 7"/>
+        </svg>
+    </button>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/blog-by-hugo/ts/main.da9c0b440c9d1f79125ca9e4fe1ac0feb31eda6d8094f1f498fe18d019e6bf2b.js" defer></script>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.css">
+<script src="https://cdn.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
+
+
+    </body>
+</html>
